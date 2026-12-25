@@ -24,10 +24,15 @@
         <div id="auth-form">
           <input id="email" type="email" placeholder="Email" class="w-full p-3 mb-3 border rounded-lg">
           <input id="password" type="password" placeholder="Password" class="w-full p-3 mb-4 border rounded-lg">
-          <button onclick="signIn()" class="w-full bg-amber-600 text-white py-3 rounded-lg font-medium hover:bg-amber-700">Sign In</button>
-          <p class="text-xs text-stone-500 mt-4">Invite-only. Contact Shannon if you need access.</p>
+          <button id="auth-button" onclick="handleAuth()" class="w-full bg-amber-600 text-white py-3 rounded-lg font-medium hover:bg-amber-700">Sign In</button>
+          <p class="text-sm mt-4">
+            <span id="auth-toggle-text">Don't have an account?</span>
+            <button onclick="toggleAuthMode()" class="text-amber-700 font-medium underline ml-1" id="auth-toggle-btn">Create account</button>
+          </p>
+          <p class="text-xs text-stone-500 mt-3">Only for the closed friend group. Once accounts are created, sign-up will be removed.</p>
         </div>
         <div id="auth-error" class="text-red-600 text-sm mt-3 hidden"></div>
+        <div id="auth-success" class="text-green-600 text-sm mt-3 hidden"></div>
       </div>
     </div>
 
@@ -112,6 +117,7 @@
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let currentUser = null;
+    let isSignUpMode = false;
 
     async function checkAuth() {
       const { data: { session } } = await supabase.auth.getSession();
@@ -126,15 +132,61 @@
       }
     }
 
-    async function signIn() {
-      const email = document.getElementById('email').value;
-      const password = document.getElementById('password').value;
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        document.getElementById('auth-error').textContent = error.message;
-        document.getElementById('auth-error').classList.remove('hidden');
+    function toggleAuthMode() {
+      isSignUpMode = !isSignUpMode;
+      const btn = document.getElementById('auth-button');
+      const toggleText = document.getElementById('auth-toggle-text');
+      const toggleBtn = document.getElementById('auth-toggle-btn');
+      const errorEl = document.getElementById('auth-error');
+      const successEl = document.getElementById('auth-success');
+
+      errorEl.classList.add('hidden');
+      successEl.classList.add('hidden');
+
+      if (isSignUpMode) {
+        btn.textContent = 'Create Account';
+        toggleText.textContent = 'Already have an account?';
+        toggleBtn.textContent = 'Sign in';
       } else {
-        checkAuth();
+        btn.textContent = 'Sign In';
+        toggleText.textContent = "Don't have an account?";
+        toggleBtn.textContent = 'Create account';
+      }
+    }
+
+    async function handleAuth() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const errorEl = document.getElementById('auth-error');
+      const successEl = document.getElementById('auth-success');
+
+      errorEl.classList.add('hidden');
+      successEl.classList.add('hidden');
+
+      if (!email || !password) {
+        errorEl.textContent = 'Please enter both email and password.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      if (isSignUpMode) {
+        const { error } = await supabase.auth.signUp({ email, password });
+        if (error) {
+          errorEl.textContent = error.message;
+          errorEl.classList.remove('hidden');
+        } else {
+          successEl.textContent = 'Account created! You can now sign in.';
+          successEl.classList.remove('hidden');
+          toggleAuthMode(); // switch back to sign-in
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          errorEl.textContent = error.message;
+          errorEl.classList.remove('hidden');
+        } else {
+          checkAuth();
+        }
       }
     }
 
@@ -163,7 +215,6 @@
       await loadBooks();
       await loadMeetings();
       await loadNotes();
-      // Members can be a static list or pulled from a profiles table
     }
 
     async function loadBooks() {
@@ -223,12 +274,10 @@
       supabase.channel('public:notes').on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, () => loadNotes()).subscribe();
     }
 
-    // Placeholder add functions (you can expand these with modals)
-    function showAddBook() { alert('Add Book form coming next — or edit the HTML to wire up a modal.'); }
+    function showAddBook() { alert('Add Book form coming next.'); }
     function showAddMeeting() { alert('Add Meeting form coming next.'); }
     function showAddNote() { alert('Add Note form coming next.'); }
 
-    // Init
     checkAuth();
   </script>
 </body>
