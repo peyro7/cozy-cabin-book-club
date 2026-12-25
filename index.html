@@ -12,6 +12,7 @@
       --rose: #8B263E;
       --olive: #786825;
       --deep: #292800;
+      --month-accent: #8B263E;
     }
     body { background: linear-gradient(135deg, #faf6f4 0%, #f0e6e8 100%); }
     .card { @apply bg-white rounded-2xl shadow-md hover:shadow-lg transition-all duration-300 overflow-hidden; }
@@ -27,11 +28,12 @@
     .cal-day:hover { background: #fdf2f4; }
     .cal-day.other-month { background: #fafafa; color: #c4b5b8; }
     .cal-day.today { background: #fce7eb; font-weight: 600; }
-    .event-chip { font-size: 11px; background: var(--tulip); color: white; border-radius: 4px; padding: 1px 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .event-chip { font-size: 11px; background: var(--month-accent); color: white; border-radius: 4px; padding: 1px 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .btn-primary { background: var(--rose); color: white; }
     .btn-primary:hover { background: #6e1e32; }
     .btn-secondary { background: var(--blush); color: var(--deep); }
     .modal-card { background: white; border-radius: 1rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); border: 1px solid #e5e7eb; }
+    .cal-header { background: var(--month-accent); color: white; }
   </style>
 </head>
 <body class="min-h-screen font-sans" style="color: var(--deep);">
@@ -115,7 +117,7 @@
               </div>
             </div>
             <div class="card overflow-hidden">
-              <div class="grid grid-cols-7 text-center text-xs font-medium py-2" style="background: var(--rose); color: white;">
+              <div id="cal-weekdays" class="grid grid-cols-7 text-center text-xs font-medium py-2 cal-header">
                 <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
               </div>
               <div id="calendar-grid" class="grid grid-cols-7"></div>
@@ -157,6 +159,29 @@
 
     const SUPABASE_URL = 'https://wnanojmenjjsalpludmg.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_npnCSEXK6vwSN4z_y2jxLQ_7dct81Nk';
+
+    // Holiday-inspired accents (kept close to the garden palette)
+    const monthThemes = [
+      { name: 'January', accent: '#5B7C99', label: 'New Year' },       // soft winter blue
+      { name: 'February', accent: '#D17484', label: 'Valentine' },     // tulip / pink
+      { name: 'March', accent: '#2E7D32', label: 'St. Patrick' },      // green
+      { name: 'April', accent: '#E0AEBA', label: 'Spring' },           // blush
+      { name: 'May', accent: '#786825', label: 'May Flowers' },        // olive
+      { name: 'June', accent: '#8B263E', label: 'Summer' },            // rose
+      { name: 'July', accent: '#C0392B', label: 'Independence' },      // warm red
+      { name: 'August', accent: '#292800', label: 'Late Summer' },     // deep garden
+      { name: 'September', accent: '#786825', label: 'Autumn' },       // olive
+      { name: 'October', accent: '#E67E22', label: 'Halloween' },      // pumpkin
+      { name: 'November', accent: '#8B4513', label: 'Thanksgiving' },  // harvest
+      { name: 'December', accent: '#1B5E20', label: 'Christmas' }      // green
+    ];
+
+    function applyMonthTheme(monthIndex) {
+      const theme = monthThemes[monthIndex];
+      document.documentElement.style.setProperty('--month-accent', theme.accent);
+      const header = document.getElementById('cal-weekdays');
+      if (header) header.style.background = theme.accent;
+    }
 
     function showError(msg) { const el = document.getElementById('auth-error'); if (el) { el.textContent = msg; el.classList.remove('hidden'); } }
     function showSuccess(msg) { const el = document.getElementById('auth-success'); if (el) { el.textContent = msg; el.classList.remove('hidden'); } }
@@ -210,11 +235,14 @@
     function renderCalendar() {
       const year = currentDate.getFullYear();
       const month = currentDate.getMonth();
+      applyMonthTheme(month);
+
       const label = document.getElementById('cal-month-label');
       const sidebarLabel = document.getElementById('sidebar-month');
+      const theme = monthThemes[month];
       const monthName = currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       if (label) label.textContent = monthName;
-      if (sidebarLabel) sidebarLabel.textContent = monthName;
+      if (sidebarLabel) sidebarLabel.textContent = monthName + ' · ' + theme.label;
 
       const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
@@ -286,7 +314,7 @@
         const d = new Date(ev.start_time);
         const dateStr = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
         const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        return `<div class="flex items-start gap-2"><div class="w-2 h-2 rounded-full mt-1.5" style="background: var(--tulip);"></div><div><div class="font-medium">${ev.title || 'Meeting'}</div><div class="text-xs text-stone-500">${dateStr} · ${timeStr}</div></div></div>`;
+        return `<div class="flex items-start gap-2"><div class="w-2 h-2 rounded-full mt-1.5" style="background: var(--month-accent);"></div><div><div class="font-medium">${ev.title || 'Meeting'}</div><div class="text-xs text-stone-500">${dateStr} · ${timeStr}</div></div></div>`;
       }).join('');
     }
 
