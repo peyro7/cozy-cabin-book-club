@@ -26,7 +26,6 @@
             <span id="auth-toggle-text">Don't have an account?</span>
             <button id="auth-toggle-btn" class="text-amber-700 font-medium underline ml-1">Create account</button>
           </p>
-          <p class="text-xs text-stone-500 mt-3">Only for the closed friend group.</p>
         </div>
         <div id="auth-error" class="text-red-600 text-sm mt-3 hidden"></div>
         <div id="auth-success" class="text-green-600 text-sm mt-3 hidden"></div>
@@ -41,54 +40,25 @@
         </div>
         <button id="signout-btn" class="text-sm text-stone-500 hover:text-amber-700">Sign out</button>
       </header>
-      <nav class="flex gap-2 mb-6 overflow-x-auto pb-2">
-        <button onclick="showTab('overview')" id="tab-overview" class="tab-active px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Overview</button>
-        <button onclick="showTab('books')" id="tab-books" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Books</button>
-        <button onclick="showTab('members')" id="tab-members" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Members</button>
-        <button onclick="showTab('meetings')" id="tab-meetings" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Meetings</button>
-        <button onclick="showTab('notes')" id="tab-notes" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Discussion</button>
-      </nav>
-      <section id="overview" class="tab-content">
-        <div class="grid md:grid-cols-2 gap-6">
-          <div class="card p-6"><h2 class="text-xl font-serif mb-3">Current Book</h2><div id="current-book" class="text-stone-500">No current book set yet</div></div>
-          <div class="card p-6"><h2 class="text-xl font-serif mb-3">Next Meeting</h2><div id="next-meeting" class="text-stone-500">No upcoming meetings</div></div>
-        </div>
-      </section>
-      <section id="books" class="tab-content hidden"><div id="books-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div></section>
-      <section id="members" class="tab-content hidden"><div id="members-list" class="grid sm:grid-cols-2 md:grid-cols-3 gap-4"></div></section>
-      <section id="meetings" class="tab-content hidden"><div id="meetings-list" class="space-y-4"></div></section>
-      <section id="notes" class="tab-content hidden"><div id="notes-list" class="space-y-4"></div></section>
+      <p class="text-center text-stone-500 mt-12">Signed in. Full boards coming next.</p>
     </div>
   </div>
 
   <div id="status-bar" class="fixed bottom-0 left-0 right-0 bg-stone-900 text-stone-100 text-xs p-2 max-h-32 overflow-y-auto z-50">Status: HTML loaded</div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     function log(msg) {
       const bar = document.getElementById('status-bar');
       if (bar) bar.innerHTML = `[${new Date().toLocaleTimeString()}] ${msg}<br>` + bar.innerHTML;
-      console.log(msg);
     }
 
     log('Script started');
 
-    const SUPABASE_URL = 'https://wnanojmenjjsalpludmg.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_npnCSEXK6vwSN4z_y2jxLQ_7dct81Nk';
-
     let supabase = null;
     let isSignUpMode = false;
 
-    try {
-      if (window.supabase) {
-        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        log('Supabase client ready');
-      } else {
-        log('ERROR: Supabase library failed to load');
-      }
-    } catch (e) {
-      log('ERROR creating client: ' + e.message);
-    }
+    const SUPABASE_URL = 'https://wnanojmenjjsalpludmg.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_npnCSEXK6vwSN4z_y2jxLQ_7dct81Nk';
 
     function showError(msg) {
       log('Error: ' + msg);
@@ -120,12 +90,18 @@
     }
 
     async function handleAuth() {
-      log('Auth button clicked — mode: ' + (isSignUpMode ? 'signup' : 'signin'));
-      if (!supabase) { showError('Supabase not loaded'); return; }
+      log('Auth button clicked');
+      if (!supabase) {
+        showError('Supabase not ready yet — try again in a second');
+        return;
+      }
 
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
-      if (!email || !password) { showError('Enter email and password'); return; }
+      if (!email || !password) {
+        showError('Enter email and password');
+        return;
+      }
 
       try {
         if (isSignUpMode) {
@@ -153,19 +129,30 @@
       log('Showing main app');
     }
 
-    function showTab(tab) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      document.getElementById(tab).classList.remove('hidden');
-    }
-
+    // Wire buttons immediately so they always work
     document.getElementById('auth-toggle-btn').onclick = toggleAuthMode;
     document.getElementById('auth-button').onclick = handleAuth;
     document.getElementById('signout-btn').onclick = async () => {
       if (supabase) await supabase.auth.signOut();
       location.reload();
     };
+    log('Buttons wired');
 
-    log('Listeners attached');
+    // Load Supabase after buttons are safe
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    script.onload = function() {
+      try {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        log('Supabase loaded and client created');
+      } catch (e) {
+        log('Supabase client error: ' + e.message);
+      }
+    };
+    script.onerror = function() {
+      log('ERROR: Failed to load Supabase library');
+    };
+    document.head.appendChild(script);
   </script>
 </body>
 </html>
