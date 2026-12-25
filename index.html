@@ -16,6 +16,10 @@
       background-position: center;
       background-color: #8B1A3A;
     }
+    .cal-day { @apply border border-stone-200 min-h-[90px] p-1 text-sm relative cursor-pointer hover:bg-amber-50; }
+    .cal-day.other-month { @apply bg-stone-50 text-stone-400; }
+    .cal-day.today { @apply bg-amber-100 font-semibold; }
+    .event-dot { @apply text-xs bg-amber-600 text-white rounded px-1 py-0.5 mb-0.5 truncate; }
   </style>
 </head>
 <body class="min-h-screen font-sans text-stone-800">
@@ -71,8 +75,35 @@
       <section id="members" class="tab-content hidden"><h2 class="text-2xl font-serif mb-4">Members</h2><div id="members-list" class="grid sm:grid-cols-2 md:grid-cols-3 gap-4"><p class="text-stone-500">Member list coming soon</p></div></section>
 
       <section id="meetings" class="tab-content hidden">
-        <div class="flex justify-between items-center mb-4"><h2 class="text-2xl font-serif">Meetings</h2><button onclick="alert('Add Meeting form coming next')" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm">+ Add Meeting</button></div>
-        <div id="meetings-list" class="space-y-4"><p class="text-stone-500">No meetings scheduled.</p></div>
+        <div class="flex items-center justify-between mb-4">
+          <button onclick="changeMonth(-1)" class="px-4 py-2 bg-white rounded-lg shadow hover:bg-amber-50 text-amber-800 font-medium">← Prev</button>
+          <h2 id="cal-month-label" class="text-2xl font-serif">Meetings</h2>
+          <button onclick="changeMonth(1)" class="px-4 py-2 bg-white rounded-lg shadow hover:bg-amber-50 text-amber-800 font-medium">Next →</button>
+        </div>
+        <div class="card overflow-hidden">
+          <div class="grid grid-cols-7 bg-amber-800 text-white text-center text-sm font-medium">
+            <div class="py-2">Sun</div><div class="py-2">Mon</div><div class="py-2">Tue</div><div class="py-2">Wed</div><div class="py-2">Thu</div><div class="py-2">Fri</div><div class="py-2">Sat</div>
+          </div>
+          <div id="calendar-grid" class="grid grid-cols-7"></div>
+        </div>
+        <p class="text-xs text-stone-500 mt-3 text-center">Times shown in your local timezone. Click a day to add an event.</p>
+
+        <!-- Event Modal -->
+        <div id="event-modal" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 hidden">
+          <div class="card p-6 w-full max-w-md mx-4">
+            <h3 class="text-xl font-serif mb-4" id="modal-title">Add Meeting</h3>
+            <input id="event-title" type="text" placeholder="Meeting title" class="w-full p-2 mb-3 border rounded-lg">
+            <input id="event-date" type="date" class="w-full p-2 mb-3 border rounded-lg">
+            <input id="event-time" type="time" class="w-full p-2 mb-3 border rounded-lg">
+            <input id="event-location" type="text" placeholder="Location or Zoom/Teams link" class="w-full p-2 mb-3 border rounded-lg">
+            <textarea id="event-notes" placeholder="Notes" class="w-full p-2 mb-4 border rounded-lg" rows="2"></textarea>
+            <div class="flex gap-2">
+              <button onclick="saveEvent()" class="flex-1 bg-amber-600 text-white py-2 rounded-lg">Save</button>
+              <button onclick="closeEventModal()" class="flex-1 bg-stone-200 py-2 rounded-lg">Cancel</button>
+            </div>
+            <button id="delete-event-btn" onclick="deleteEvent()" class="w-full mt-2 text-red-600 text-sm hidden">Delete</button>
+          </div>
+        </div>
       </section>
 
       <section id="notes" class="tab-content hidden">
@@ -85,10 +116,16 @@
   <script type="module">
     let isSignUpMode = false;
     let supabase = null;
+    let events = [];
+    let currentDate = new Date();
+    let editingEventId = null;
+
     const SUPABASE_URL = 'https://wnanojmenjjsalpludmg.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_npnCSEXK6vwSN4z_y2jxLQ_7dct81Nk';
+
     function showError(msg) { const el = document.getElementById('auth-error'); if (el) { el.textContent = msg; el.classList.remove('hidden'); } }
     function showSuccess(msg) { const el = document.getElementById('auth-success'); if (el) { el.textContent = msg; el.classList.remove('hidden'); } }
+
     function toggleAuthMode() {
       isSignUpMode = !isSignUpMode;
       const btn = document.getElementById('auth-button');
@@ -97,20 +134,165 @@
       if (isSignUpMode) { btn.textContent = 'Create Account'; toggleText.textContent = 'Already have an account?'; toggleBtn.textContent = 'Sign in'; }
       else { btn.textContent = 'Sign In'; toggleText.textContent = "Don't have an account?"; toggleBtn.textContent = 'Create account'; }
     }
+
     async function initSupabase() {
       if (supabase) return supabase;
       const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
       supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       return supabase;
     }
-    function showMainApp() { document.getElementById('auth-screen').classList.add('hidden'); document.getElementById('main-app').classList.remove('hidden'); }
+
+    function showMainApp() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      loadEvents();
+    }
+
     function showTab(tab) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.getElementById(tab).classList.remove('hidden');
       document.querySelectorAll('nav button').forEach(btn => { btn.classList.remove('tab-active'); btn.classList.add('tab-inactive'); });
       document.getElementById('tab-' + tab).classList.add('tab-active');
       document.getElementById('tab-' + tab).classList.remove('tab-inactive');
+      if (tab === 'meetings') renderCalendar();
     }
+
+    async function loadEvents() {
+      try {
+        await initSupabase();
+        const { data, error } = await supabase.from('meetings').select('*').order('start_time');
+        if (!error && data) events = data;
+        else events = [];
+        renderCalendar();
+      } catch (e) { console.error(e); }
+    }
+
+    function changeMonth(delta) {
+      currentDate.setMonth(currentDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const label = document.getElementById('cal-month-label');
+      if (label) label.textContent = currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const startPad = firstDay.getDay();
+      const daysInMonth = lastDay.getDate();
+
+      const grid = document.getElementById('calendar-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      // Previous month padding
+      const prevLast = new Date(year, month, 0).getDate();
+      for (let i = startPad - 1; i >= 0; i--) {
+        const d = document.createElement('div');
+        d.className = 'cal-day other-month';
+        d.textContent = prevLast - i;
+        grid.appendChild(d);
+      }
+
+      // Current month
+      const today = new Date();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = document.createElement('div');
+        d.className = 'cal-day';
+        const thisDate = new Date(year, month, day);
+        if (thisDate.toDateString() === today.toDateString()) d.classList.add('today');
+
+        const num = document.createElement('div');
+        num.className = 'font-medium';
+        num.textContent = day;
+        d.appendChild(num);
+
+        // Events for this day
+        const dayEvents = events.filter(ev => {
+          const evDate = new Date(ev.start_time);
+          return evDate.getFullYear() === year && evDate.getMonth() === month && evDate.getDate() === day;
+        });
+        dayEvents.forEach(ev => {
+          const dot = document.createElement('div');
+          dot.className = 'event-dot';
+          const localTime = new Date(ev.start_time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+          dot.textContent = localTime + ' ' + (ev.title || 'Meeting');
+          d.appendChild(dot);
+        });
+
+        d.onclick = () => openEventModal(thisDate);
+        grid.appendChild(d);
+      }
+
+      // Next month padding
+      const totalCells = startPad + daysInMonth;
+      const remaining = (7 - (totalCells % 7)) % 7;
+      for (let i = 1; i <= remaining; i++) {
+        const d = document.createElement('div');
+        d.className = 'cal-day other-month';
+        d.textContent = i;
+        grid.appendChild(d);
+      }
+    }
+
+    function openEventModal(date) {
+      editingEventId = null;
+      document.getElementById('modal-title').textContent = 'Add Meeting';
+      document.getElementById('event-title').value = '';
+      document.getElementById('event-date').value = date.toISOString().split('T')[0];
+      document.getElementById('event-time').value = '19:00';
+      document.getElementById('event-location').value = '';
+      document.getElementById('event-notes').value = '';
+      document.getElementById('delete-event-btn').classList.add('hidden');
+      document.getElementById('event-modal').classList.remove('hidden');
+    }
+
+    function closeEventModal() {
+      document.getElementById('event-modal').classList.add('hidden');
+    }
+
+    async function saveEvent() {
+      const title = document.getElementById('event-title').value.trim();
+      const dateStr = document.getElementById('event-date').value;
+      const timeStr = document.getElementById('event-time').value;
+      const location = document.getElementById('event-location').value.trim();
+      const notes = document.getElementById('event-notes').value.trim();
+      if (!title || !dateStr || !timeStr) { alert('Title, date, and time are required'); return; }
+
+      const start = new Date(dateStr + 'T' + timeStr);
+      const payload = {
+        title,
+        start_time: start.toISOString(),
+        location,
+        notes
+      };
+
+      try {
+        await initSupabase();
+        if (editingEventId) {
+          await supabase.from('meetings').update(payload).eq('id', editingEventId);
+        } else {
+          await supabase.from('meetings').insert(payload);
+        }
+        closeEventModal();
+        await loadEvents();
+      } catch (e) {
+        alert('Could not save. Make sure the meetings table exists in Supabase.');
+      }
+    }
+
+    async function deleteEvent() {
+      if (!editingEventId) return;
+      try {
+        await initSupabase();
+        await supabase.from('meetings').delete().eq('id', editingEventId);
+        closeEventModal();
+        await loadEvents();
+      } catch (e) { alert('Could not delete'); }
+    }
+
     async function handleAuth() {
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
@@ -128,13 +310,26 @@
         }
       } catch (e) { showError(e.message); }
     }
+
     async function checkSession() {
-      try { await initSupabase(); const { data: { session } } = await supabase.auth.getSession(); if (session) showMainApp(); } catch (e) {}
+      try {
+        await initSupabase();
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) showMainApp();
+      } catch (e) {}
     }
+
     document.getElementById('auth-toggle-btn').onclick = toggleAuthMode;
     document.getElementById('auth-button').onclick = handleAuth;
     document.getElementById('signout-btn').onclick = async () => { if (supabase) await supabase.auth.signOut(); location.reload(); };
+
     window.showTab = showTab;
+    window.changeMonth = changeMonth;
+    window.openEventModal = openEventModal;
+    window.closeEventModal = closeEventModal;
+    window.saveEvent = saveEvent;
+    window.deleteEvent = deleteEvent;
+
     checkSession();
   </script>
 </body>
