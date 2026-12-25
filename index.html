@@ -5,19 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Cozy Cabin Book Club</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
     body { background: linear-gradient(135deg, #f5f0e8 0%, #e8ddd0 100%); }
     .card { @apply bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden; }
-    .tab-active { @apply bg-amber-600 text-white; }
-    .tab-inactive { @apply bg-white text-amber-800 hover:bg-amber-50; }
-    #status-bar { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
   </style>
 </head>
 <body class="min-h-screen font-sans text-stone-800">
   <div id="app" class="max-w-6xl mx-auto p-4 md:p-8">
-    <!-- Auth Gate -->
     <div id="auth-screen" class="flex items-center justify-center min-h-screen">
       <div class="card p-8 w-full max-w-md text-center">
         <h1 class="text-3xl font-serif text-amber-900 mb-2">The Cozy Cabin</h1>
@@ -30,290 +24,53 @@
             <span id="auth-toggle-text">Don't have an account?</span>
             <button id="auth-toggle-btn" class="text-amber-700 font-medium underline ml-1">Create account</button>
           </p>
-          <p class="text-xs text-stone-500 mt-3">Only for the closed friend group. Once accounts are created, sign-up will be removed.</p>
         </div>
-        <div id="auth-error" class="text-red-600 text-sm mt-3 hidden"></div>
-        <div id="auth-success" class="text-green-600 text-sm mt-3 hidden"></div>
       </div>
-    </div>
-
-    <!-- Main App -->
-    <div id="main-app" class="hidden">
-      <header class="flex justify-between items-center mb-8">
-        <div>
-          <h1 class="text-4xl font-serif text-amber-900">The Cozy Cabin</h1>
-          <p class="text-amber-700">Book Club</p>
-        </div>
-        <button onclick="signOut()" class="text-sm text-stone-500 hover:text-amber-700">Sign out</button>
-      </header>
-
-      <nav class="flex gap-2 mb-6 overflow-x-auto pb-2">
-        <button onclick="showTab('overview')" id="tab-overview" class="tab-active px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Overview</button>
-        <button onclick="showTab('books')" id="tab-books" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Books</button>
-        <button onclick="showTab('members')" id="tab-members" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Members</button>
-        <button onclick="showTab('meetings')" id="tab-meetings" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Meetings</button>
-        <button onclick="showTab('notes')" id="tab-notes" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Discussion</button>
-      </nav>
-
-      <section id="overview" class="tab-content">
-        <div class="grid md:grid-cols-2 gap-6">
-          <div class="card p-6">
-            <h2 class="text-xl font-serif mb-3">Current Book</h2>
-            <div id="current-book" class="text-stone-500">No current book set yet</div>
-          </div>
-          <div class="card p-6">
-            <h2 class="text-xl font-serif mb-3">Next Meeting</h2>
-            <div id="next-meeting" class="text-stone-500">No upcoming meetings</div>
-          </div>
-        </div>
-        <div class="card p-6 mt-6">
-          <h2 class="text-xl font-serif mb-3">Recent Activity</h2>
-          <div id="recent-activity" class="text-stone-500">Activity will appear here once you start adding books and notes</div>
-        </div>
-      </section>
-
-      <section id="books" class="tab-content hidden">
-        <div class="flex justify-between items-center mb-4">
-          <h2 class="text-2xl font-serif">Reading List</h2>
-          <button onclick="showAddBook()" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm">+ Add Book</button>
-        </div>
-        <div id="books-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-      </section>
-
-      <section id="members" class="tab-content hidden">
-        <h2 class="text-2xl font-serif mb-4">Members</h2>
-        <div id="members-list" class="grid sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
-      </section>
-
-      <section id="meetings" class="tab-content hidden">
-        <div class="flex justify-between items-center mb-4">
-          <h2 class="text-2xl font-serif">Meetings</h2>
-          <button onclick="showAddMeeting()" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm">+ Add Meeting</button>
-        </div>
-        <div id="meetings-list" class="space-y-4"></div>
-      </section>
-
-      <section id="notes" class="tab-content hidden">
-        <div class="flex justify-between items-center mb-4">
-          <h2 class="text-2xl font-serif">Discussion</h2>
-          <button onclick="showAddNote()" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm">+ New Note</button>
-        </div>
-        <div id="notes-list" class="space-y-4"></div>
-      </section>
     </div>
   </div>
 
-  <!-- Debug Status Bar -->
   <div id="status-bar" class="fixed bottom-0 left-0 right-0 bg-stone-900 text-stone-100 text-xs p-2 max-h-40 overflow-y-auto z-50">
     Status: HTML loaded
   </div>
 
   <script>
-    function log(msg) {
-      try {
+    // Immediate log — no dependencies
+    (function() {
+      function log(msg) {
         const bar = document.getElementById('status-bar');
-        if (!bar) return;
-        const time = new Date().toLocaleTimeString();
-        bar.innerHTML = `[${time}] ${msg}<br>` + bar.innerHTML;
-      } catch (e) {}
-      console.log(msg);
-    }
-
-    log('Script started');
-
-    const SUPABASE_URL = 'https://wnanojmenjjsalpludmg.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_npnCSEXK6vwSN4z_y2jxLQ_7dct81Nk';
-
-    let supabase = null;
-    try {
-      if (!window.supabase) {
-        log('ERROR: window.supabase is not defined (CDN failed to load)');
-      } else {
-        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        log('Supabase client created successfully');
+        if (bar) {
+          const time = new Date().toLocaleTimeString();
+          bar.innerHTML = `[${time}] ${msg}<br>` + bar.innerHTML;
+        }
       }
-    } catch (e) {
-      log('ERROR creating Supabase client: ' + e.message);
-    }
+      log('Minimal script started');
 
-    let currentUser = null;
-    let isSignUpMode = false;
-
-    function showError(msg) {
-      log('Error: ' + msg);
-      const el = document.getElementById('auth-error');
-      if (el) {
-        el.textContent = msg;
-        el.classList.remove('hidden');
-      }
-      const success = document.getElementById('auth-success');
-      if (success) success.classList.add('hidden');
-    }
-
-    function showSuccess(msg) {
-      log('Success: ' + msg);
-      const el = document.getElementById('auth-success');
-      if (el) {
-        el.textContent = msg;
-        el.classList.remove('hidden');
-      }
-      const error = document.getElementById('auth-error');
-      if (error) error.classList.add('hidden');
-    }
-
-    function toggleAuthMode() {
-      log('TOGGLE BUTTON CLICKED');
-      isSignUpMode = !isSignUpMode;
-      const btn = document.getElementById('auth-button');
-      const toggleText = document.getElementById('auth-toggle-text');
+      // Test basic DOM interaction
       const toggleBtn = document.getElementById('auth-toggle-btn');
-
-      if (isSignUpMode) {
-        if (btn) btn.textContent = 'Create Account';
-        if (toggleText) toggleText.textContent = 'Already have an account?';
-        if (toggleBtn) toggleBtn.textContent = 'Sign in';
-        log('Now in CREATE ACCOUNT mode');
-      } else {
-        if (btn) btn.textContent = 'Sign In';
-        if (toggleText) toggleText.textContent = "Don't have an account?";
-        if (toggleBtn) toggleBtn.textContent = 'Create account';
-        log('Now in SIGN IN mode');
-      }
-    }
-
-    async function handleAuth() {
-      log('MAIN BUTTON CLICKED — mode: ' + (isSignUpMode ? 'SIGNUP' : 'SIGNIN'));
-      if (!supabase) {
-        showError('Supabase client not ready');
-        return;
-      }
-
-      const email = document.getElementById('email')?.value?.trim() || '';
-      const password = document.getElementById('password')?.value || '';
-      log('Email: ' + (email ? email.substring(0, 3) + '...' : 'empty') + ', pass length: ' + password.length);
-
-      if (!email || !password) {
-        showError('Please enter both email and password.');
-        return;
-      }
-
-      try {
-        if (isSignUpMode) {
-          log('Calling signUp...');
-          const { data, error } = await supabase.auth.signUp({ email, password });
-          if (error) {
-            showError(error.message);
-            return;
-          }
-          log('signUp ok — has session: ' + !!data?.session);
-          if (!data.session) {
-            showSuccess('Account created. Check your email to confirm, then sign in.');
-            toggleAuthMode();
-            return;
-          }
-          currentUser = data.user;
-          showMainApp();
-        } else {
-          log('Calling signIn...');
-          const { error } = await supabase.auth.signInWithPassword({ email, password });
-          if (error) {
-            showError(error.message);
-          } else {
-            log('signIn success');
-            checkAuth();
-          }
-        }
-      } catch (e) {
-        log('Exception in handleAuth: ' + e.message);
-        showError(e.message);
-      }
-    }
-
-    async function checkAuth() {
-      if (!supabase) return;
-      log('checkAuth...');
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
-          log('Session found');
-          currentUser = session.user;
-          showMainApp();
-        } else {
-          log('No session');
-        }
-      } catch (e) {
-        log('checkAuth error: ' + e.message);
-      }
-    }
-
-    async function signOut() {
-      if (supabase) await supabase.auth.signOut();
-      location.reload();
-    }
-
-    function showMainApp() {
-      const auth = document.getElementById('auth-screen');
-      const main = document.getElementById('main-app');
-      if (auth) auth.classList.add('hidden');
-      if (main) main.classList.remove('hidden');
-    }
-
-    function showTab(tab) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      const el = document.getElementById(tab);
-      if (el) el.classList.remove('hidden');
-      document.querySelectorAll('nav button').forEach(btn => {
-        btn.classList.remove('tab-active');
-        btn.classList.add('tab-inactive');
-      });
-      const tabBtn = document.getElementById('tab-' + tab);
-      if (tabBtn) {
-        tabBtn.classList.add('tab-active');
-        tabBtn.classList.remove('tab-inactive');
-      }
-    }
-
-    async function loadAllData() {}
-    async function loadBooks() {}
-    async function loadMeetings() {}
-    async function loadNotes() {}
-    function setupRealtime() {}
-    function showAddBook() { alert('Coming soon'); }
-    function showAddMeeting() { alert('Coming soon'); }
-    function showAddNote() { alert('Coming soon'); }
-
-    function attachListeners() {
-      log('Attaching listeners...');
       const authBtn = document.getElementById('auth-button');
-      const toggleBtn = document.getElementById('auth-toggle-btn');
-
-      if (authBtn) {
-        authBtn.onclick = handleAuth;
-        log('auth-button onclick set');
-      } else {
-        log('ERROR: auth-button missing');
-      }
 
       if (toggleBtn) {
-        toggleBtn.onclick = toggleAuthMode;
-        log('toggle-button onclick set');
+        toggleBtn.onclick = function() {
+          log('Create account button clicked');
+          const btn = document.getElementById('auth-button');
+          if (btn) btn.textContent = btn.textContent === 'Sign In' ? 'Create Account' : 'Sign In';
+        };
+        log('Toggle button listener attached');
       } else {
-        log('ERROR: toggle-button missing');
+        log('Toggle button NOT found');
       }
-    }
 
-    // Run as soon as possible
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => {
-        log('DOMContentLoaded');
-        attachListeners();
-        checkAuth();
-      });
-    } else {
-      log('DOM already ready');
-      attachListeners();
-      checkAuth();
-    }
+      if (authBtn) {
+        authBtn.onclick = function() {
+          log('Main button clicked');
+        };
+        log('Main button listener attached');
+      } else {
+        log('Main button NOT found');
+      }
+
+      log('Minimal script finished setup');
+    })();
   </script>
 </body>
 </html>
