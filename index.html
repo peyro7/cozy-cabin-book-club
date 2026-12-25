@@ -29,13 +29,13 @@
 
   <div id="status-bar" class="fixed bottom-0 left-0 right-0 bg-stone-900 text-stone-100 text-xs p-2 max-h-32 overflow-y-auto z-50">Status: HTML loaded</div>
 
-  <script>
+  <script type="module">
     function log(msg) {
       const bar = document.getElementById('status-bar');
       if (bar) bar.innerHTML = `[${new Date().toLocaleTimeString()}] ${msg}<br>` + bar.innerHTML;
     }
 
-    log('Script started');
+    log('Module script started');
 
     let isSignUpMode = false;
     let supabase = null;
@@ -72,46 +72,19 @@
       }
     }
 
-    function getSupabaseClient() {
-      // Try several possible places the library might attach itself
-      const candidates = [
-        window.supabase,
-        window.Supabase,
-        window.createClient && { createClient: window.createClient }
-      ];
-      for (const c of candidates) {
-        if (c && typeof c.createClient === 'function') {
-          return c.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        }
+    async function initSupabase() {
+      if (supabase) return supabase;
+      try {
+        log('Importing Supabase...');
+        const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+        supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        log('Supabase client ready');
+        return supabase;
+      } catch (e) {
+        log('Import failed: ' + e.message);
+        showError('Could not load Supabase: ' + e.message);
+        throw e;
       }
-      return null;
-    }
-
-    function loadSupabase(callback) {
-      if (supabase) {
-        callback();
-        return;
-      }
-
-      log('Loading Supabase...');
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
-      s.onload = () => {
-        log('Supabase script loaded');
-        supabase = getSupabaseClient();
-        if (supabase) {
-          log('Supabase client created');
-          callback();
-        } else {
-          log('Could not find createClient on window');
-          showError('Supabase loaded but client could not be created');
-        }
-      };
-      s.onerror = () => {
-        log('Failed to load Supabase script');
-        showError('Could not load Supabase library');
-      };
-      document.head.appendChild(s);
     }
 
     async function handleAuth() {
@@ -123,26 +96,25 @@
         return;
       }
 
-      loadSupabase(async () => {
-        try {
-          if (isSignUpMode) {
-            const { data, error } = await supabase.auth.signUp({ email, password });
-            if (error) { showError(error.message); return; }
-            if (!data.session) {
-              showSuccess('Account created. Check your email to confirm, then sign in.');
-              toggleAuthMode();
-            } else {
-              showSuccess('Account created and signed in!');
-            }
+      try {
+        await initSupabase();
+        if (isSignUpMode) {
+          const { data, error } = await supabase.auth.signUp({ email, password });
+          if (error) { showError(error.message); return; }
+          if (!data.session) {
+            showSuccess('Account created. Check your email to confirm, then sign in.');
+            toggleAuthMode();
           } else {
-            const { error } = await supabase.auth.signInWithPassword({ email, password });
-            if (error) showError(error.message);
-            else showSuccess('Signed in!');
+            showSuccess('Account created and signed in!');
           }
-        } catch (e) {
-          showError(e.message);
+        } else {
+          const { error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) showError(error.message);
+          else showSuccess('Signed in!');
         }
-      });
+      } catch (e) {
+        showError(e.message);
+      }
     }
 
     document.getElementById('auth-toggle-btn').onclick = toggleAuthMode;
