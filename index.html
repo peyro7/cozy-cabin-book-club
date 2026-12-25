@@ -6,34 +6,45 @@
   <title>The Cozy Cabin Book Club</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { background: linear-gradient(135deg, #f5f0e8 0%, #e8ddd0 100%); }
-    .card { @apply bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden; }
-    .tab-active { @apply bg-amber-600 text-white; }
-    .tab-inactive { @apply bg-white text-amber-800 hover:bg-amber-50; }
+    :root {
+      --blush: #E0AEBA;
+      --tulip: #D17484;
+      --rose: #8B263E;
+      --olive: #786825;
+      --deep: #292800;
+    }
+    body { background: linear-gradient(135deg, #faf6f4 0%, #f0e6e8 100%); }
+    .card { @apply bg-white rounded-2xl shadow-md hover:shadow-lg transition-all duration-300 overflow-hidden; }
+    .tab-active { background: var(--rose); color: white; }
+    .tab-inactive { @apply bg-white hover:bg-pink-50; color: var(--rose); }
     .header-bg {
       background-image: url('https://raw.githubusercontent.com/peyro7/cozy-cabin-book-club/main/plaid-bg.png');
       background-size: cover;
       background-position: center;
-      background-color: #8B1A3A;
+      background-color: var(--rose);
     }
-    .cal-day { @apply border border-stone-200 min-h-[90px] p-1 text-sm relative cursor-pointer hover:bg-amber-50; }
-    .cal-day.other-month { @apply bg-stone-50 text-stone-400; }
-    .cal-day.today { @apply bg-amber-100 font-semibold; }
-    .event-dot { @apply text-xs bg-amber-600 text-white rounded px-1 py-0.5 mb-0.5 truncate; }
+    .cal-day { min-height: 100px; padding: 6px; text-sm; cursor: pointer; border: 1px solid #f3e8ea; background: white; }
+    .cal-day:hover { background: #fdf2f4; }
+    .cal-day.other-month { background: #fafafa; color: #c4b5b8; }
+    .cal-day.today { background: #fce7eb; font-weight: 600; }
+    .event-chip { font-size: 11px; background: var(--tulip); color: white; border-radius: 4px; padding: 1px 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-primary { background: var(--rose); color: white; }
+    .btn-primary:hover { background: #6e1e32; }
+    .btn-secondary { background: var(--blush); color: var(--deep); }
   </style>
 </head>
-<body class="min-h-screen font-sans text-stone-800">
-  <div id="app" class="max-w-6xl mx-auto p-4 md:p-8">
+<body class="min-h-screen font-sans" style="color: var(--deep);">
+  <div id="app" class="max-w-7xl mx-auto p-4 md:p-8">
     <div id="auth-screen" class="flex items-center justify-center min-h-screen">
       <div class="card p-8 w-full max-w-md text-center">
-        <h1 class="text-3xl font-serif text-amber-900 mb-2">The Cozy Cabin Book Club</h1>
-        <p class="text-amber-700 mb-6">Friends Only</p>
-        <input id="email" type="email" placeholder="Email" class="w-full p-3 mb-3 border rounded-lg">
-        <input id="password" type="password" placeholder="Password" class="w-full p-3 mb-4 border rounded-lg">
-        <button id="auth-button" class="w-full bg-amber-600 text-white py-3 rounded-lg font-medium hover:bg-amber-700">Sign In</button>
+        <h1 class="text-3xl font-serif mb-2" style="color: var(--rose);">The Cozy Cabin Book Club</h1>
+        <p class="mb-6" style="color: var(--tulip);">Friends Only</p>
+        <input id="email" type="email" placeholder="Email" class="w-full p-3 mb-3 border rounded-lg" style="border-color: var(--blush);">
+        <input id="password" type="password" placeholder="Password" class="w-full p-3 mb-4 border rounded-lg" style="border-color: var(--blush);">
+        <button id="auth-button" class="w-full py-3 rounded-lg font-medium btn-primary">Sign In</button>
         <p class="text-sm mt-4">
           <span id="auth-toggle-text">Don't have an account?</span>
-          <button id="auth-toggle-btn" class="text-amber-700 font-medium underline ml-1">Create account</button>
+          <button id="auth-toggle-btn" class="font-medium underline ml-1" style="color: var(--rose);">Create account</button>
         </p>
         <div id="auth-error" class="text-red-600 text-sm mt-3 hidden"></div>
         <div id="auth-success" class="text-green-600 text-sm mt-3 hidden"></div>
@@ -61,53 +72,79 @@
 
       <section id="overview" class="tab-content">
         <div class="grid md:grid-cols-2 gap-6">
-          <div class="card p-6"><h2 class="text-xl font-serif mb-3">Current Book</h2><div id="current-book" class="text-stone-500">No current book set yet</div></div>
-          <div class="card p-6"><h2 class="text-xl font-serif mb-3">Next Meeting</h2><div id="next-meeting" class="text-stone-500">No upcoming meetings</div></div>
+          <div class="card p-6"><h2 class="text-xl font-serif mb-3" style="color: var(--rose);">Current Book</h2><div id="current-book" class="text-stone-500">No current book set yet</div></div>
+          <div class="card p-6"><h2 class="text-xl font-serif mb-3" style="color: var(--rose);">Next Meeting</h2><div id="next-meeting" class="text-stone-500">No upcoming meetings</div></div>
         </div>
-        <div class="card p-6 mt-6"><h2 class="text-xl font-serif mb-3">Recent Activity</h2><div class="text-stone-500">Activity will appear here once you start adding books and notes</div></div>
+        <div class="card p-6 mt-6"><h2 class="text-xl font-serif mb-3" style="color: var(--rose);">Recent Activity</h2><div class="text-stone-500">Activity will appear here once you start adding books and notes</div></div>
       </section>
 
       <section id="books" class="tab-content hidden">
-        <div class="flex justify-between items-center mb-4"><h2 class="text-2xl font-serif">Reading List</h2><button onclick="alert('Add Book form coming next')" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm">+ Add Book</button></div>
+        <div class="flex justify-between items-center mb-4"><h2 class="text-2xl font-serif" style="color: var(--rose);">Reading List</h2><button onclick="alert('Add Book form coming next')" class="btn-primary px-4 py-2 rounded-lg text-sm">+ Add Book</button></div>
         <div id="books-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"><p class="text-stone-500 col-span-full">No books yet. Add the first one!</p></div>
       </section>
 
-      <section id="members" class="tab-content hidden"><h2 class="text-2xl font-serif mb-4">Members</h2><div id="members-list" class="grid sm:grid-cols-2 md:grid-cols-3 gap-4"><p class="text-stone-500">Member list coming soon</p></div></section>
+      <section id="members" class="tab-content hidden"><h2 class="text-2xl font-serif mb-4" style="color: var(--rose);">Members</h2><div id="members-list" class="grid sm:grid-cols-2 md:grid-cols-3 gap-4"><p class="text-stone-500">Member list coming soon</p></div></section>
 
       <section id="meetings" class="tab-content hidden">
-        <div class="flex items-center justify-between mb-4">
-          <button onclick="changeMonth(-1)" class="px-4 py-2 bg-white rounded-lg shadow hover:bg-amber-50 text-amber-800 font-medium">← Prev</button>
-          <h2 id="cal-month-label" class="text-2xl font-serif">Meetings</h2>
-          <button onclick="changeMonth(1)" class="px-4 py-2 bg-white rounded-lg shadow hover:bg-amber-50 text-amber-800 font-medium">Next →</button>
-        </div>
-        <div class="card overflow-hidden">
-          <div class="grid grid-cols-7 bg-amber-800 text-white text-center text-sm font-medium">
-            <div class="py-2">Sun</div><div class="py-2">Mon</div><div class="py-2">Tue</div><div class="py-2">Wed</div><div class="py-2">Thu</div><div class="py-2">Fri</div><div class="py-2">Sat</div>
+        <div class="flex flex-col lg:flex-row gap-6">
+          <!-- Sidebar -->
+          <div class="lg:w-72 flex-shrink-0">
+            <div class="card p-5 mb-4">
+              <div class="flex items-center justify-between mb-3">
+                <h3 id="sidebar-month" class="font-serif text-lg" style="color: var(--rose);">Month</h3>
+                <div class="flex gap-1">
+                  <button onclick="changeMonth(-1)" class="p-1 rounded hover:bg-pink-50">←</button>
+                  <button onclick="changeMonth(1)" class="p-1 rounded hover:bg-pink-50">→</button>
+                </div>
+              </div>
+              <div id="mini-cal" class="grid grid-cols-7 text-center text-xs gap-1 mb-4"></div>
+              <button onclick="openEventModal(new Date())" class="w-full btn-primary py-2 rounded-lg text-sm font-medium">+ New event</button>
+            </div>
+            <div class="card p-5">
+              <h3 class="font-serif text-sm mb-3 uppercase tracking-wide" style="color: var(--olive);">Upcoming</h3>
+              <div id="upcoming-list" class="space-y-2 text-sm"></div>
+            </div>
           </div>
-          <div id="calendar-grid" class="grid grid-cols-7"></div>
+
+          <!-- Main calendar -->
+          <div class="flex-1">
+            <div class="flex items-center justify-between mb-4">
+              <h2 id="cal-month-label" class="text-2xl font-serif" style="color: var(--rose);">Meetings</h2>
+              <div class="flex gap-2">
+                <button onclick="changeMonth(-1)" class="px-3 py-1 bg-white rounded-lg shadow text-sm" style="color: var(--rose);">←</button>
+                <button onclick="changeMonth(1)" class="px-3 py-1 bg-white rounded-lg shadow text-sm" style="color: var(--rose);">→</button>
+              </div>
+            </div>
+            <div class="card overflow-hidden">
+              <div class="grid grid-cols-7 text-center text-xs font-medium py-2" style="background: var(--rose); color: white;">
+                <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+              </div>
+              <div id="calendar-grid" class="grid grid-cols-7"></div>
+            </div>
+            <p class="text-xs text-stone-500 mt-3 text-center">Times shown in your local timezone. Click a day to add an event.</p>
+          </div>
         </div>
-        <p class="text-xs text-stone-500 mt-3 text-center">Times shown in your local timezone. Click a day to add an event.</p>
 
         <!-- Event Modal -->
         <div id="event-modal" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 hidden">
           <div class="card p-6 w-full max-w-md mx-4">
-            <h3 class="text-xl font-serif mb-4" id="modal-title">Add Meeting</h3>
-            <input id="event-title" type="text" placeholder="Meeting title" class="w-full p-2 mb-3 border rounded-lg">
-            <input id="event-date" type="date" class="w-full p-2 mb-3 border rounded-lg">
-            <input id="event-time" type="time" class="w-full p-2 mb-3 border rounded-lg">
-            <input id="event-location" type="text" placeholder="Location or Zoom/Teams link" class="w-full p-2 mb-3 border rounded-lg">
-            <textarea id="event-notes" placeholder="Notes" class="w-full p-2 mb-4 border rounded-lg" rows="2"></textarea>
+            <h3 class="text-xl font-serif mb-4" id="modal-title" style="color: var(--rose);">Add Meeting</h3>
+            <input id="event-title" type="text" placeholder="Meeting title" class="w-full p-2 mb-3 border rounded-lg" style="border-color: var(--blush);">
+            <input id="event-date" type="date" class="w-full p-2 mb-3 border rounded-lg" style="border-color: var(--blush);">
+            <input id="event-time" type="time" class="w-full p-2 mb-3 border rounded-lg" style="border-color: var(--blush);">
+            <input id="event-location" type="text" placeholder="Location or Zoom/Teams link" class="w-full p-2 mb-3 border rounded-lg" style="border-color: var(--blush);">
+            <textarea id="event-notes" placeholder="Notes" class="w-full p-2 mb-4 border rounded-lg" rows="2" style="border-color: var(--blush);"></textarea>
             <div class="flex gap-2">
-              <button onclick="saveEvent()" class="flex-1 bg-amber-600 text-white py-2 rounded-lg">Save</button>
-              <button onclick="closeEventModal()" class="flex-1 bg-stone-200 py-2 rounded-lg">Cancel</button>
+              <button onclick="saveEvent()" class="flex-1 btn-primary py-2 rounded-lg">Save</button>
+              <button onclick="closeEventModal()" class="flex-1 py-2 rounded-lg" style="background: var(--blush); color: var(--deep);">Cancel</button>
             </div>
-            <button id="delete-event-btn" onclick="deleteEvent()" class="w-full mt-2 text-red-600 text-sm hidden">Delete</button>
+            <button id="delete-event-btn" onclick="deleteEvent()" class="w-full mt-2 text-sm hidden" style="color: var(--rose);">Delete</button>
           </div>
         </div>
       </section>
 
       <section id="notes" class="tab-content hidden">
-        <div class="flex justify-between items-center mb-4"><h2 class="text-2xl font-serif">Discussion</h2><button onclick="alert('Add Note form coming next')" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm">+ New Note</button></div>
+        <div class="flex justify-between items-center mb-4"><h2 class="text-2xl font-serif" style="color: var(--rose);">Discussion</h2><button onclick="alert('Add Note form coming next')" class="btn-primary px-4 py-2 rounded-lg text-sm">+ New Note</button></div>
         <div id="notes-list" class="space-y-4"><p class="text-stone-500">No discussion notes yet.</p></div>
       </section>
     </div>
@@ -176,7 +213,10 @@
       const year = currentDate.getFullYear();
       const month = currentDate.getMonth();
       const label = document.getElementById('cal-month-label');
-      if (label) label.textContent = currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const sidebarLabel = document.getElementById('sidebar-month');
+      const monthName = currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      if (label) label.textContent = monthName;
+      if (sidebarLabel) sidebarLabel.textContent = monthName;
 
       const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
@@ -187,7 +227,6 @@
       if (!grid) return;
       grid.innerHTML = '';
 
-      // Previous month padding
       const prevLast = new Date(year, month, 0).getDate();
       for (let i = startPad - 1; i >= 0; i--) {
         const d = document.createElement('div');
@@ -196,7 +235,6 @@
         grid.appendChild(d);
       }
 
-      // Current month
       const today = new Date();
       for (let day = 1; day <= daysInMonth; day++) {
         const d = document.createElement('div');
@@ -205,28 +243,26 @@
         if (thisDate.toDateString() === today.toDateString()) d.classList.add('today');
 
         const num = document.createElement('div');
-        num.className = 'font-medium';
+        num.className = 'font-medium text-sm mb-1';
         num.textContent = day;
         d.appendChild(num);
 
-        // Events for this day
         const dayEvents = events.filter(ev => {
           const evDate = new Date(ev.start_time);
           return evDate.getFullYear() === year && evDate.getMonth() === month && evDate.getDate() === day;
         });
         dayEvents.forEach(ev => {
-          const dot = document.createElement('div');
-          dot.className = 'event-dot';
+          const chip = document.createElement('div');
+          chip.className = 'event-chip';
           const localTime = new Date(ev.start_time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-          dot.textContent = localTime + ' ' + (ev.title || 'Meeting');
-          d.appendChild(dot);
+          chip.textContent = localTime + ' ' + (ev.title || 'Meeting');
+          d.appendChild(chip);
         });
 
         d.onclick = () => openEventModal(thisDate);
         grid.appendChild(d);
       }
 
-      // Next month padding
       const totalCells = startPad + daysInMonth;
       const remaining = (7 - (totalCells % 7)) % 7;
       for (let i = 1; i <= remaining; i++) {
@@ -235,6 +271,27 @@
         d.textContent = i;
         grid.appendChild(d);
       }
+
+      renderUpcoming();
+    }
+
+    function renderUpcoming() {
+      const list = document.getElementById('upcoming-list');
+      if (!list) return;
+      const now = new Date();
+      const upcoming = events
+        .filter(ev => new Date(ev.start_time) >= now)
+        .slice(0, 5);
+      if (upcoming.length === 0) {
+        list.innerHTML = '<p class="text-stone-400 text-xs">No upcoming events</p>';
+        return;
+      }
+      list.innerHTML = upcoming.map(ev => {
+        const d = new Date(ev.start_time);
+        const dateStr = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        return `<div class="flex items-start gap-2"><div class="w-2 h-2 rounded-full mt-1.5" style="background: var(--tulip);"></div><div><div class="font-medium">${ev.title || 'Meeting'}</div><div class="text-xs text-stone-500">${dateStr} · ${timeStr}</div></div></div>`;
+      }).join('');
     }
 
     function openEventModal(date) {
@@ -262,12 +319,7 @@
       if (!title || !dateStr || !timeStr) { alert('Title, date, and time are required'); return; }
 
       const start = new Date(dateStr + 'T' + timeStr);
-      const payload = {
-        title,
-        start_time: start.toISOString(),
-        location,
-        notes
-      };
+      const payload = { title, start_time: start.toISOString(), location, notes };
 
       try {
         await initSupabase();
