@@ -35,11 +35,10 @@
       if (bar) bar.innerHTML = `[${new Date().toLocaleTimeString()}] ${msg}<br>` + bar.innerHTML;
     }
 
-    log('Pure JS script started');
+    log('Script started');
 
     let isSignUpMode = false;
     let supabase = null;
-    let supabaseLoading = false;
 
     const SUPABASE_URL = 'https://wnanojmenjjsalpludmg.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_npnCSEXK6vwSN4z_y2jxLQ_7dct81Nk';
@@ -73,34 +72,43 @@
       }
     }
 
+    function getSupabaseClient() {
+      // Try several possible places the library might attach itself
+      const candidates = [
+        window.supabase,
+        window.Supabase,
+        window.createClient && { createClient: window.createClient }
+      ];
+      for (const c of candidates) {
+        if (c && typeof c.createClient === 'function') {
+          return c.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        }
+      }
+      return null;
+    }
+
     function loadSupabase(callback) {
       if (supabase) {
         callback();
         return;
       }
-      if (supabaseLoading) {
-        setTimeout(() => loadSupabase(callback), 200);
-        return;
-      }
-      supabaseLoading = true;
-      log('Loading Supabase library...');
+
+      log('Loading Supabase...');
       const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
       s.onload = () => {
-        try {
-          supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-          log('Supabase ready');
-          supabaseLoading = false;
+        log('Supabase script loaded');
+        supabase = getSupabaseClient();
+        if (supabase) {
+          log('Supabase client created');
           callback();
-        } catch (e) {
-          log('Client create failed: ' + e.message);
-          supabaseLoading = false;
-          showError('Could not start Supabase');
+        } else {
+          log('Could not find createClient on window');
+          showError('Supabase loaded but client could not be created');
         }
       };
       s.onerror = () => {
         log('Failed to load Supabase script');
-        supabaseLoading = false;
         showError('Could not load Supabase library');
       };
       document.head.appendChild(s);
@@ -137,11 +145,10 @@
       });
     }
 
-    // Wire buttons immediately with pure JS
     document.getElementById('auth-toggle-btn').onclick = toggleAuthMode;
     document.getElementById('auth-button').onclick = handleAuth;
 
-    log('Buttons wired (pure JS)');
+    log('Buttons wired');
   </script>
 </body>
 </html>
