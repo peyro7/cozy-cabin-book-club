@@ -24,10 +24,10 @@
         <div id="auth-form">
           <input id="email" type="email" placeholder="Email" class="w-full p-3 mb-3 border rounded-lg">
           <input id="password" type="password" placeholder="Password" class="w-full p-3 mb-4 border rounded-lg">
-          <button id="auth-button" onclick="handleAuth()" class="w-full bg-amber-600 text-white py-3 rounded-lg font-medium hover:bg-amber-700">Sign In</button>
+          <button id="auth-button" class="w-full bg-amber-600 text-white py-3 rounded-lg font-medium hover:bg-amber-700">Sign In</button>
           <p class="text-sm mt-4">
             <span id="auth-toggle-text">Don't have an account?</span>
-            <button onclick="toggleAuthMode()" class="text-amber-700 font-medium underline ml-1" id="auth-toggle-btn">Create account</button>
+            <button id="auth-toggle-btn" class="text-amber-700 font-medium underline ml-1">Create account</button>
           </p>
           <p class="text-xs text-stone-500 mt-3">Only for the closed friend group. Once accounts are created, sign-up will be removed.</p>
         </div>
@@ -36,7 +36,7 @@
       </div>
     </div>
 
-    <!-- Main App (hidden until authenticated) -->
+    <!-- Main App -->
     <div id="main-app" class="hidden">
       <header class="flex justify-between items-center mb-8">
         <div>
@@ -46,7 +46,6 @@
         <button onclick="signOut()" class="text-sm text-stone-500 hover:text-amber-700">Sign out</button>
       </header>
 
-      <!-- Tabs -->
       <nav class="flex gap-2 mb-6 overflow-x-auto pb-2">
         <button onclick="showTab('overview')" id="tab-overview" class="tab-active px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Overview</button>
         <button onclick="showTab('books')" id="tab-books" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Books</button>
@@ -55,7 +54,6 @@
         <button onclick="showTab('notes')" id="tab-notes" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Discussion</button>
       </nav>
 
-      <!-- Overview -->
       <section id="overview" class="tab-content">
         <div class="grid md:grid-cols-2 gap-6">
           <div class="card p-6">
@@ -73,7 +71,6 @@
         </div>
       </section>
 
-      <!-- Books -->
       <section id="books" class="tab-content hidden">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-2xl font-serif">Reading List</h2>
@@ -82,13 +79,11 @@
         <div id="books-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
       </section>
 
-      <!-- Members -->
       <section id="members" class="tab-content hidden">
         <h2 class="text-2xl font-serif mb-4">Members</h2>
         <div id="members-list" class="grid sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
       </section>
 
-      <!-- Meetings -->
       <section id="meetings" class="tab-content hidden">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-2xl font-serif">Meetings</h2>
@@ -97,7 +92,6 @@
         <div id="meetings-list" class="space-y-4"></div>
       </section>
 
-      <!-- Notes / Discussion -->
       <section id="notes" class="tab-content hidden">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-2xl font-serif">Discussion</h2>
@@ -109,27 +103,26 @@
   </div>
 
   <script>
-    // ============ CONFIG ============
     const SUPABASE_URL = 'https://wnanojmenjjsalpludmg.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_npnCSEXK6vwSN4z_y2jxLQ_7dct81Nk';
-    // ================================
 
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let currentUser = null;
     let isSignUpMode = false;
 
-    async function checkAuth() {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        currentUser = session.user;
-        showMainApp();
-        loadAllData();
-        setupRealtime();
-      } else {
-        document.getElementById('auth-screen').classList.remove('hidden');
-        document.getElementById('main-app').classList.add('hidden');
-      }
+    function showError(msg) {
+      const el = document.getElementById('auth-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      document.getElementById('auth-success').classList.add('hidden');
+    }
+
+    function showSuccess(msg) {
+      const el = document.getElementById('auth-success');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      document.getElementById('auth-error').classList.add('hidden');
     }
 
     function toggleAuthMode() {
@@ -137,11 +130,9 @@
       const btn = document.getElementById('auth-button');
       const toggleText = document.getElementById('auth-toggle-text');
       const toggleBtn = document.getElementById('auth-toggle-btn');
-      const errorEl = document.getElementById('auth-error');
-      const successEl = document.getElementById('auth-success');
 
-      errorEl.classList.add('hidden');
-      successEl.classList.add('hidden');
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('auth-success').classList.add('hidden');
 
       if (isSignUpMode) {
         btn.textContent = 'Create Account';
@@ -157,36 +148,44 @@
     async function handleAuth() {
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
-      const errorEl = document.getElementById('auth-error');
-      const successEl = document.getElementById('auth-success');
-
-      errorEl.classList.add('hidden');
-      successEl.classList.add('hidden');
 
       if (!email || !password) {
-        errorEl.textContent = 'Please enter both email and password.';
-        errorEl.classList.remove('hidden');
+        showError('Please enter both email and password.');
         return;
       }
 
       if (isSignUpMode) {
-        const { error } = await supabase.auth.signUp({ email, password });
+        const { data, error } = await supabase.auth.signUp({ email, password });
         if (error) {
-          errorEl.textContent = error.message;
-          errorEl.classList.remove('hidden');
-        } else {
-          successEl.textContent = 'Account created! You can now sign in.';
-          successEl.classList.remove('hidden');
-          toggleAuthMode(); // switch back to sign-in
+          showError(error.message);
+          return;
         }
+        if (!data.session) {
+          showSuccess('Account created. Check your email to confirm, then sign in.');
+          toggleAuthMode();
+          return;
+        }
+        currentUser = data.user;
+        showMainApp();
+        loadAllData();
+        setupRealtime();
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
-          errorEl.textContent = error.message;
-          errorEl.classList.remove('hidden');
+          showError(error.message);
         } else {
           checkAuth();
         }
+      }
+    }
+
+    async function checkAuth() {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        currentUser = session.user;
+        showMainApp();
+        loadAllData();
+        setupRealtime();
       }
     }
 
@@ -278,7 +277,12 @@
     function showAddMeeting() { alert('Add Meeting form coming next.'); }
     function showAddNote() { alert('Add Note form coming next.'); }
 
-    checkAuth();
+    // Attach listeners after DOM is ready
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('auth-button').addEventListener('click', handleAuth);
+      document.getElementById('auth-toggle-btn').addEventListener('click', toggleAuthMode);
+      checkAuth();
+    });
   </script>
 </body>
 </html>
