@@ -8,7 +8,54 @@
 <style>
 :root{--blush:#E0AEBA;--tulip:#D17484;--rose:#8B263E;--olive:#786825;--deep:#292800;--month-accent:#8B263E}
 body{background:linear-gradient(135deg,#faf6f4 0%,#f0e6e8 100%);position:relative;min-height:100vh}
-#app{position:relative;z-index:10}
+    .side-shelf {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 68px;
+      background: linear-gradient(90deg, #6b4e3d 0%, #5c4033 30%, #4a3424 70%, #3d2b1f 100%);
+      z-index: 5;
+      pointer-events: none;
+      box-shadow: inset -6px 0 12px rgba(0,0,0,0.35), 2px 0 8px rgba(0,0,0,0.15);
+    }
+    .side-shelf.left { left: 0; }
+    .side-shelf.right { 
+      right: 0; 
+      background: linear-gradient(270deg, #6b4e3d 0%, #5c4033 30%, #4a3424 70%, #3d2b1f 100%);
+      box-shadow: inset 6px 0 12px rgba(0,0,0,0.35), -2px 0 8px rgba(0,0,0,0.15);
+    }
+    .shelf-row {
+      position: absolute;
+      left: 5px;
+      right: 5px;
+      height: 32px;
+      border-bottom: 4px solid #2a1a10;
+      box-shadow: 0 2px 3px rgba(0,0,0,0.4);
+      display: flex;
+      align-items: flex-end;
+      gap: 1px;
+      padding: 0 1px 3px;
+    }
+    .book {
+      height: 26px;
+      border-radius: 1px 1px 0 0;
+      box-shadow: inset 1px 0 0 rgba(255,255,255,0.25), inset -1px 0 0 rgba(0,0,0,0.2), 0 1px 2px rgba(0,0,0,0.3);
+      position: relative;
+    }
+    .book::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 50%;
+      width: 1px;
+      background: rgba(255,255,255,0.15);
+      transform: translateX(-50%);
+    }
+
+#app{position:relative;z-index:10;margin-left:76px;margin-right:76px}
+@media (max-width:900px){.side-shelf{display:none}#app{margin-left:auto;margin-right:auto}}
+
 #app{margin-left:auto;margin-right:auto}}
 .card{background:#fff;border-radius:1rem;box-shadow:0 4px 6px -1px rgba(0,0,0,.1);transition:all .3s}
 .tab-active{background:var(--rose);color:#fff}
@@ -26,7 +73,168 @@ body{background:linear-gradient(135deg,#faf6f4 0%,#f0e6e8 100%);position:relativ
 </style>
 </head>
 <body class="font-sans" style="color:var(--deep)">
-<div id="app" class="max-w-7xl mx-auto p-4 md:p-8">
+<div class="side-shelf left">
+    <div class="shelf-row" style="top: 30px;">
+      <div class="book" style="width:7px; background:#8B263E;"></div>
+      <div class="book" style="width:5px; background:#D17484;"></div>
+      <div class="book" style="width:9px; background:#786825;"></div>
+      <div class="book" style="width:6px; background:#E0AEBA;"></div>
+      <div class="book" style="width:8px; background:#8B263E;"></div>
+      <div class="book" style="width:5px; background:#292800;"></div>
+    </div>
+    <div class="shelf-row" style="top: 72px;">
+      <div class="book" style="width:6px; background:#292800;"></div>
+      <div class="book" style="width:8px; background:#D17484;"></div>
+      <div class="book" style="width:5px; background:#786825;"></div>
+      <div class="book" style="width:9px; background:#E0AEBA;"></div>
+      <div class="book" style="width:7px; background:#8B263E;"></div>
+    </div>
+    <div class="shelf-row" style="top: 114px;">
+      <div class="book" style="width:9px; background:#8B263E;"></div>
+      <div class="book" style="width:4px; background:#D17484;"></div>
+      <div class="book" style="width:7px; background:#786825;"></div>
+      <div class="book" style="width:6px; background:#E0AEBA;"></div>
+      <div class="book" style="width:5px; background:#292800;"></div>
+      <div class="book" style="width:8px; background:#D17484;"></div>
+    </div>
+    <div class="shelf-row" style="top: 156px;">
+      <div class="book" style="width:7px; background:#D17484;"></div>
+      <div class="book" style="width:8px; background:#8B263E;"></div>
+      <div class="book" style="width:5px; background:#786825;"></div>
+      <div class="book" style="width:6px; background:#E0AEBA;"></div>
+    </div>
+    <div class="shelf-row" style="top: 198px;">
+      <div class="book" style="width:6px; background:#E0AEBA;"></div>
+      <div class="book" style="width:9px; background:#8B263E;"></div>
+      <div class="book" style="width:4px; background:#D17484;"></div>
+      <div class="book" style="width:7px; background:#292800;"></div>
+      <div class="book" style="width:5px; background:#786825;"></div>
+    </div>
+    <div class="shelf-row" style="top: 250px;">
+      <div class="book" style="width:8px; background:#786825;"></div>
+      <div class="book" style="width:5px; background:#E0AEBA;"></div>
+      <div class="book" style="width:7px; background:#8B263E;"></div>
+      <div class="book" style="width:6px; background:#D17484;"></div>
+      <div class="book" style="width:9px; background:#292800;"></div>
+    </div>
+    <div class="shelf-row" style="top: 292px;">
+      <div class="book" style="width:5px; background:#292800;"></div>
+      <div class="book" style="width:9px; background:#8B263E;"></div>
+      <div class="book" style="width:4px; background:#786825;"></div>
+      <div class="book" style="width:7px; background:#E0AEBA;"></div>
+    </div>
+    <div class="shelf-row" style="top: 334px;">
+      <div class="book" style="width:7px; background:#D17484;"></div>
+      <div class="book" style="width:6px; background:#E0AEBA;"></div>
+      <div class="book" style="width:8px; background:#8B263E;"></div>
+      <div class="book" style="width:5px; background:#786825;"></div>
+      <div class="book" style="width:9px; background:#292800;"></div>
+    </div>
+    <div class="shelf-row" style="top: 376px;">
+      <div class="book" style="width:6px; background:#8B263E;"></div>
+      <div class="book" style="width:8px; background:#D17484;"></div>
+      <div class="book" style="width:5px; background:#786825;"></div>
+      <div class="book" style="width:7px; background:#E0AEBA;"></div>
+    </div>
+    <div class="shelf-row" style="top: 418px;">
+      <div class="book" style="width:9px; background:#E0AEBA;"></div>
+      <div class="book" style="width:4px; background:#8B263E;"></div>
+      <div class="book" style="width:7px; background:#D17484;"></div>
+      <div class="book" style="width:6px; background:#292800;"></div>
+      <div class="book" style="width:5px; background:#786825;"></div>
+    </div>
+    <div class="shelf-row" style="top: 460px;">
+      <div class="book" style="width:7px; background:#786825;"></div>
+      <div class="book" style="width:8px; background:#8B263E;"></div>
+      <div class="book" style="width:5px; background:#E0AEBA;"></div>
+      <div class="book" style="width:6px; background:#D17484;"></div>
+    </div>
+    <div class="shelf-row" style="top: 502px;">
+      <div class="book" style="width:5px; background:#292800;"></div>
+      <div class="book" style="width:9px; background:#D17484;"></div>
+      <div class="book" style="width:6px; background:#8B263E;"></div>
+      <div class="book" style="width:7px; background:#786825;"></div>
+      <div class="book" style="width:4px; background:#E0AEBA;"></div>
+    </div>
+  </div>
+
+  <!-- Right full-height bookshelf -->
+  <div class="side-shelf right">
+    <div class="shelf-row" style="top: 40px;">
+      <div class="book" style="width:6px; background:#786825;"></div>
+      <div class="book" style="width:8px; background:#8B263E;"></div>
+      <div class="book" style="width:5px; background:#E0AEBA;"></div>
+      <div class="book" style="width:7px; background:#D17484;"></div>
+      <div class="book" style="width:9px; background:#292800;"></div>
+    </div>
+    <div class="shelf-row" style="top: 82px;">
+      <div class="book" style="width:9px; background:#292800;"></div>
+      <div class="book" style="width:4px; background:#8B263E;"></div>
+      <div class="book" style="width:7px; background:#786825;"></div>
+      <div class="book" style="width:6px; background:#E0AEBA;"></div>
+      <div class="book" style="width:5px; background:#D17484;"></div>
+    </div>
+    <div class="shelf-row" style="top: 124px;">
+      <div class="book" style="width:5px; background:#D17484;"></div>
+      <div class="book" style="width:8px; background:#8B263E;"></div>
+      <div class="book" style="width:6px; background:#292800;"></div>
+      <div class="book" style="width:7px; background:#786825;"></div>
+    </div>
+    <div class="shelf-row" style="top: 166px;">
+      <div class="book" style="width:7px; background:#E0AEBA;"></div>
+      <div class="book" style="width:5px; background:#786825;"></div>
+      <div class="book" style="width:9px; background:#8B263E;"></div>
+      <div class="book" style="width:4px; background:#D17484;"></div>
+      <div class="book" style="width:6px; background:#292800;"></div>
+    </div>
+    <div class="shelf-row" style="top: 220px;">
+      <div class="book" style="width:6px; background:#8B263E;"></div>
+      <div class="book" style="width:8px; background:#E0AEBA;"></div>
+      <div class="book" style="width:5px; background:#786825;"></div>
+      <div class="book" style="width:7px; background:#D17484;"></div>
+    </div>
+    <div class="shelf-row" style="top: 262px;">
+      <div class="book" style="width:8px; background:#D17484;"></div>
+      <div class="book" style="width:4px; background:#292800;"></div>
+      <div class="book" style="width:9px; background:#8B263E;"></div>
+      <div class="book" style="width:6px; background:#786825;"></div>
+      <div class="book" style="width:5px; background:#E0AEBA;"></div>
+    </div>
+    <div class="shelf-row" style="top: 304px;">
+      <div class="book" style="width:7px; background:#E0AEBA;"></div>
+      <div class="book" style="width:5px; background:#8B263E;"></div>
+      <div class="book" style="width:8px; background:#D17484;"></div>
+      <div class="book" style="width:6px; background:#786825;"></div>
+    </div>
+    <div class="shelf-row" style="top: 346px;">
+      <div class="book" style="width:5px; background:#292800;"></div>
+      <div class="book" style="width:9px; background:#8B263E;"></div>
+      <div class="book" style="width:6px; background:#E0AEBA;"></div>
+      <div class="book" style="width:7px; background:#D17484;"></div>
+      <div class="book" style="width:4px; background:#786825;"></div>
+    </div>
+    <div class="shelf-row" style="top: 388px;">
+      <div class="book" style="width:8px; background:#786825;"></div>
+      <div class="book" style="width:5px; background:#8B263E;"></div>
+      <div class="book" style="width:7px; background:#E0AEBA;"></div>
+      <div class="book" style="width:6px; background:#D17484;"></div>
+    </div>
+    <div class="shelf-row" style="top: 430px;">
+      <div class="book" style="width:6px; background:#D17484;"></div>
+      <div class="book" style="width:9px; background:#292800;"></div>
+      <div class="book" style="width:4px; background:#8B263E;"></div>
+      <div class="book" style="width:7px; background:#786825;"></div>
+      <div class="book" style="width:5px; background:#E0AEBA;"></div>
+    </div>
+    <div class="shelf-row" style="top: 472px;">
+      <div class="book" style="width:7px; background:#8B263E;"></div>
+      <div class="book" style="width:5px; background:#E0AEBA;"></div>
+      <div class="book" style="width:8px; background:#D17484;"></div>
+      <div class="book" style="width:6px; background:#786825;"></div>
+    </div>
+  </div>
+
+  <div id="app" class="max-w-7xl mx-auto p-4 md:p-8">
 <div id="auth-screen" class="flex items-center justify-center min-h-screen">
 <div class="card p-8 w-full max-w-md text-center">
 <h1 class="text-3xl font-serif mb-2" style="color:var(--rose)">The Cozy Cabin Book Club</h1>
