@@ -104,25 +104,34 @@
   </div>
 
   <!-- Debug Status Bar -->
-  <div id="status-bar" class="fixed bottom-0 left-0 right-0 bg-stone-900 text-stone-100 text-xs p-2 max-h-32 overflow-y-auto z-50">
-    Status: page loaded
+  <div id="status-bar" class="fixed bottom-0 left-0 right-0 bg-stone-900 text-stone-100 text-xs p-2 max-h-40 overflow-y-auto z-50">
+    Status: HTML loaded
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://wnanojmenjjsalpludmg.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_npnCSEXK6vwSN4z_y2jxLQ_7dct81Nk';
-
     function log(msg) {
-      const bar = document.getElementById('status-bar');
-      const time = new Date().toLocaleTimeString();
-      bar.innerHTML = `[${time}] ${msg}<br>` + bar.innerHTML;
+      try {
+        const bar = document.getElementById('status-bar');
+        if (!bar) return;
+        const time = new Date().toLocaleTimeString();
+        bar.innerHTML = `[${time}] ${msg}<br>` + bar.innerHTML;
+      } catch (e) {}
       console.log(msg);
     }
 
-    let supabase;
+    log('Script started');
+
+    const SUPABASE_URL = 'https://wnanojmenjjsalpludmg.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_npnCSEXK6vwSN4z_y2jxLQ_7dct81Nk';
+
+    let supabase = null;
     try {
-      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      log('Supabase client created');
+      if (!window.supabase) {
+        log('ERROR: window.supabase is not defined (CDN failed to load)');
+      } else {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        log('Supabase client created successfully');
+      }
     } catch (e) {
       log('ERROR creating Supabase client: ' + e.message);
     }
@@ -131,206 +140,180 @@
     let isSignUpMode = false;
 
     function showError(msg) {
-      log('Error shown: ' + msg);
+      log('Error: ' + msg);
       const el = document.getElementById('auth-error');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      document.getElementById('auth-success').classList.add('hidden');
+      if (el) {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+      const success = document.getElementById('auth-success');
+      if (success) success.classList.add('hidden');
     }
 
     function showSuccess(msg) {
-      log('Success shown: ' + msg);
+      log('Success: ' + msg);
       const el = document.getElementById('auth-success');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      document.getElementById('auth-error').classList.add('hidden');
+      if (el) {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+      const error = document.getElementById('auth-error');
+      if (error) error.classList.add('hidden');
     }
 
     function toggleAuthMode() {
-      log('toggleAuthMode clicked — isSignUpMode was ' + isSignUpMode);
+      log('TOGGLE BUTTON CLICKED');
       isSignUpMode = !isSignUpMode;
       const btn = document.getElementById('auth-button');
       const toggleText = document.getElementById('auth-toggle-text');
       const toggleBtn = document.getElementById('auth-toggle-btn');
 
-      document.getElementById('auth-error').classList.add('hidden');
-      document.getElementById('auth-success').classList.add('hidden');
-
       if (isSignUpMode) {
-        btn.textContent = 'Create Account';
-        toggleText.textContent = 'Already have an account?';
-        toggleBtn.textContent = 'Sign in';
-        log('Switched to CREATE ACCOUNT mode');
+        if (btn) btn.textContent = 'Create Account';
+        if (toggleText) toggleText.textContent = 'Already have an account?';
+        if (toggleBtn) toggleBtn.textContent = 'Sign in';
+        log('Now in CREATE ACCOUNT mode');
       } else {
-        btn.textContent = 'Sign In';
-        toggleText.textContent = "Don't have an account?";
-        toggleBtn.textContent = 'Create account';
-        log('Switched to SIGN IN mode');
+        if (btn) btn.textContent = 'Sign In';
+        if (toggleText) toggleText.textContent = "Don't have an account?";
+        if (toggleBtn) toggleBtn.textContent = 'Create account';
+        log('Now in SIGN IN mode');
       }
     }
 
     async function handleAuth() {
-      log('handleAuth clicked — mode: ' + (isSignUpMode ? 'SIGNUP' : 'SIGNIN'));
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-      log('Email length: ' + email.length + ', password length: ' + password.length);
+      log('MAIN BUTTON CLICKED — mode: ' + (isSignUpMode ? 'SIGNUP' : 'SIGNIN'));
+      if (!supabase) {
+        showError('Supabase client not ready');
+        return;
+      }
+
+      const email = document.getElementById('email')?.value?.trim() || '';
+      const password = document.getElementById('password')?.value || '';
+      log('Email: ' + (email ? email.substring(0, 3) + '...' : 'empty') + ', pass length: ' + password.length);
 
       if (!email || !password) {
         showError('Please enter both email and password.');
         return;
       }
 
-      if (isSignUpMode) {
-        log('Calling supabase.auth.signUp...');
-        const { data, error } = await supabase.auth.signUp({ email, password });
-        if (error) {
-          showError(error.message);
-          log('signUp error: ' + error.message);
-          return;
-        }
-        log('signUp returned — session: ' + !!data.session + ', user: ' + !!data.user);
-        if (!data.session) {
-          showSuccess('Account created. Check your email to confirm, then sign in.');
-          toggleAuthMode();
-          return;
-        }
-        currentUser = data.user;
-        showMainApp();
-        loadAllData();
-        setupRealtime();
-      } else {
-        log('Calling supabase.auth.signInWithPassword...');
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) {
-          showError(error.message);
-          log('signIn error: ' + error.message);
+      try {
+        if (isSignUpMode) {
+          log('Calling signUp...');
+          const { data, error } = await supabase.auth.signUp({ email, password });
+          if (error) {
+            showError(error.message);
+            return;
+          }
+          log('signUp ok — has session: ' + !!data?.session);
+          if (!data.session) {
+            showSuccess('Account created. Check your email to confirm, then sign in.');
+            toggleAuthMode();
+            return;
+          }
+          currentUser = data.user;
+          showMainApp();
         } else {
-          log('signIn success');
-          checkAuth();
+          log('Calling signIn...');
+          const { error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) {
+            showError(error.message);
+          } else {
+            log('signIn success');
+            checkAuth();
+          }
         }
+      } catch (e) {
+        log('Exception in handleAuth: ' + e.message);
+        showError(e.message);
       }
     }
 
     async function checkAuth() {
-      log('checkAuth running');
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        log('Session found for ' + session.user.email);
-        currentUser = session.user;
-        showMainApp();
-        loadAllData();
-        setupRealtime();
-      } else {
-        log('No session');
+      if (!supabase) return;
+      log('checkAuth...');
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          log('Session found');
+          currentUser = session.user;
+          showMainApp();
+        } else {
+          log('No session');
+        }
+      } catch (e) {
+        log('checkAuth error: ' + e.message);
       }
     }
 
     async function signOut() {
-      await supabase.auth.signOut();
+      if (supabase) await supabase.auth.signOut();
       location.reload();
     }
 
     function showMainApp() {
-      document.getElementById('auth-screen').classList.add('hidden');
-      document.getElementById('main-app').classList.remove('hidden');
+      const auth = document.getElementById('auth-screen');
+      const main = document.getElementById('main-app');
+      if (auth) auth.classList.add('hidden');
+      if (main) main.classList.remove('hidden');
     }
 
     function showTab(tab) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      document.getElementById(tab).classList.remove('hidden');
+      const el = document.getElementById(tab);
+      if (el) el.classList.remove('hidden');
       document.querySelectorAll('nav button').forEach(btn => {
         btn.classList.remove('tab-active');
         btn.classList.add('tab-inactive');
       });
-      document.getElementById('tab-' + tab).classList.add('tab-active');
-      document.getElementById('tab-' + tab).classList.remove('tab-inactive');
-    }
-
-    async function loadAllData() {
-      await loadBooks();
-      await loadMeetings();
-      await loadNotes();
-    }
-
-    async function loadBooks() {
-      const { data, error } = await supabase.from('books').select('*').order('created_at', { ascending: false });
-      const container = document.getElementById('books-list');
-      if (error || !data?.length) {
-        container.innerHTML = '<p class="text-stone-500 col-span-full">No books yet. Add the first one!</p>';
-        return;
+      const tabBtn = document.getElementById('tab-' + tab);
+      if (tabBtn) {
+        tabBtn.classList.add('tab-active');
+        tabBtn.classList.remove('tab-inactive');
       }
-      container.innerHTML = data.map(book => `
-        <div class="card">
-          ${book.cover_url ? `<img src="${book.cover_url}" alt="" class="w-full h-48 object-cover">` : `<div class="w-full h-48 bg-amber-100 flex items-center justify-center text-amber-700"><i class="fa-solid fa-book text-4xl"></i></div>`}
-          <div class="p-4">
-            <h3 class="font-serif text-lg">${book.title || 'Untitled'}</h3>
-            <p class="text-sm text-stone-600">${book.author || ''}</p>
-            <div class="mt-2 text-amber-600">${'★'.repeat(book.rating || 0)}${'☆'.repeat(5 - (book.rating || 0))}</div>
-            <p class="text-sm mt-2 line-clamp-3">${book.notes || ''}</p>
-          </div>
-        </div>
-      `).join('');
     }
 
-    async function loadMeetings() {
-      const { data } = await supabase.from('meetings').select('*').order('date', { ascending: true });
-      const container = document.getElementById('meetings-list');
-      if (!data?.length) {
-        container.innerHTML = '<p class="text-stone-500">No meetings scheduled.</p>';
-        return;
-      }
-      container.innerHTML = data.map(m => `
-        <div class="card p-4">
-          <div class="font-medium">${m.title || 'Meeting'}</div>
-          <div class="text-sm text-stone-600">${m.date ? new Date(m.date).toLocaleDateString() : 'TBD'} ${m.location ? '· ' + m.location : ''}</div>
-          <p class="text-sm mt-1">${m.notes || ''}</p>
-        </div>
-      `).join('');
-    }
+    async function loadAllData() {}
+    async function loadBooks() {}
+    async function loadMeetings() {}
+    async function loadNotes() {}
+    function setupRealtime() {}
+    function showAddBook() { alert('Coming soon'); }
+    function showAddMeeting() { alert('Coming soon'); }
+    function showAddNote() { alert('Coming soon'); }
 
-    async function loadNotes() {
-      const { data } = await supabase.from('notes').select('*').order('created_at', { ascending: false });
-      const container = document.getElementById('notes-list');
-      if (!data?.length) {
-        container.innerHTML = '<p class="text-stone-500">No discussion notes yet.</p>';
-        return;
-      }
-      container.innerHTML = data.map(n => `
-        <div class="card p-4">
-          <div class="text-sm text-stone-500">${new Date(n.created_at).toLocaleString()}</div>
-          <p class="mt-1">${n.content || ''}</p>
-        </div>
-      `).join('');
-    }
-
-    function setupRealtime() {
-      supabase.channel('public:books').on('postgres_changes', { event: '*', schema: 'public', table: 'books' }, () => loadBooks()).subscribe();
-      supabase.channel('public:meetings').on('postgres_changes', { event: '*', schema: 'public', table: 'meetings' }, () => loadMeetings()).subscribe();
-      supabase.channel('public:notes').on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, () => loadNotes()).subscribe();
-    }
-
-    function showAddBook() { alert('Add Book form coming next.'); }
-    function showAddMeeting() { alert('Add Meeting form coming next.'); }
-    function showAddNote() { alert('Add Note form coming next.'); }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      log('DOMContentLoaded fired');
+    function attachListeners() {
+      log('Attaching listeners...');
       const authBtn = document.getElementById('auth-button');
       const toggleBtn = document.getElementById('auth-toggle-btn');
+
       if (authBtn) {
-        authBtn.addEventListener('click', handleAuth);
-        log('auth-button listener attached');
+        authBtn.onclick = handleAuth;
+        log('auth-button onclick set');
       } else {
-        log('ERROR: auth-button not found');
+        log('ERROR: auth-button missing');
       }
+
       if (toggleBtn) {
-        toggleBtn.addEventListener('click', toggleAuthMode);
-        log('auth-toggle-btn listener attached');
+        toggleBtn.onclick = toggleAuthMode;
+        log('toggle-button onclick set');
       } else {
-        log('ERROR: auth-toggle-btn not found');
+        log('ERROR: toggle-button missing');
       }
+    }
+
+    // Run as soon as possible
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        log('DOMContentLoaded');
+        attachListeners();
+        checkAuth();
+      });
+    } else {
+      log('DOM already ready');
+      attachListeners();
       checkAuth();
-    });
+    }
   </script>
 </body>
 </html>
