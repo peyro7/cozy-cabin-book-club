@@ -1,1 +1,518 @@
-PLACEHOLDER - full updated file with side bookshelves
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Cozy Cabin Book Club</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --blush: #E0AEBA;
+      --tulip: #D17484;
+      --rose: #8B263E;
+      --olive: #786825;
+      --deep: #292800;
+      --month-accent: #8B263E;
+    }
+    body {
+      background: linear-gradient(135deg, #faf6f4 0%, #f0e6e8 100%);
+      position: relative;
+    }
+    /* Side bookshelves */
+    .side-shelf {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 70px;
+      background: linear-gradient(180deg, #3a2a1a 0%, #2a1f14 100%);
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+    .side-shelf.left { left: 0; }
+    .side-shelf.right { right: 0; }
+    .shelf-books {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: 18px;
+      border-radius: 2px;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);
+    }
+    #app { position: relative; z-index: 10; }
+    .card { @apply bg-white rounded-2xl shadow-md hover:shadow-lg transition-all duration-300 overflow-hidden; }
+    .tab-active { background: var(--rose); color: white; }
+    .tab-inactive { @apply bg-white hover:bg-pink-50; color: var(--rose); }
+    .header-bg {
+      background-image: url('https://raw.githubusercontent.com/peyro7/cozy-cabin-book-club/main/plaid-bg.png');
+      background-size: cover;
+      background-position: center;
+      background-color: var(--rose);
+    }
+    .cal-day { min-height: 100px; padding: 6px; text-sm; cursor: pointer; border: 1px solid #f3e8ea; background: white; }
+    .cal-day:hover { background: #fdf2f4; }
+    .cal-day.other-month { background: #fafafa; color: #c4b5b8; }
+    .cal-day.today { background: #fce7eb; font-weight: 600; }
+    .event-chip { font-size: 11px; background: var(--month-accent); color: white; border-radius: 4px; padding: 1px 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .holiday-label { font-size: 10px; color: var(--month-accent); font-weight: 600; margin-top: 2px; }
+    .btn-primary { background: var(--rose); color: white; }
+    .btn-primary:hover { background: #6e1e32; }
+    .modal-card { background: white; border-radius: 1rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); border: 1px solid #e5e7eb; }
+    .cal-header { background: var(--month-accent); color: white; }
+    .bookshelf-hero {
+      background: linear-gradient(180deg, #3d2b1f 0%, #2c1f16 100%);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      color: #f5e6d3;
+      position: relative;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans" style="color: var(--deep);">
+  <!-- Side bookshelves -->
+  <div class="side-shelf left">
+    <div class="shelf-books" style="top: 80px; background: #8B263E;"></div>
+    <div class="shelf-books" style="top: 110px; background: #D17484;"></div>
+    <div class="shelf-books" style="top: 140px; background: #786825;"></div>
+    <div class="shelf-books" style="top: 170px; background: #E0AEBA;"></div>
+    <div class="shelf-books" style="top: 200px; background: #8B263E;"></div>
+    <div class="shelf-books" style="top: 230px; background: #292800;"></div>
+    <div class="shelf-books" style="top: 280px; background: #D17484;"></div>
+    <div class="shelf-books" style="top: 310px; background: #786825;"></div>
+    <div class="shelf-books" style="top: 340px; background: #E0AEBA;"></div>
+  </div>
+  <div class="side-shelf right">
+    <div class="shelf-books" style="top: 90px; background: #786825;"></div>
+    <div class="shelf-books" style="top: 120px; background: #8B263E;"></div>
+    <div class="shelf-books" style="top: 150px; background: #E0AEBA;"></div>
+    <div class="shelf-books" style="top: 180px; background: #D17484;"></div>
+    <div class="shelf-books" style="top: 210px; background: #292800;"></div>
+    <div class="shelf-books" style="top: 260px; background: #8B263E;"></div>
+    <div class="shelf-books" style="top: 290px; background: #786825;"></div>
+    <div class="shelf-books" style="top: 320px; background: #E0AEBA;"></div>
+  </div>
+
+  <div id="app" class="max-w-7xl mx-auto p-4 md:p-8">
+    <div id="auth-screen" class="flex items-center justify-center min-h-screen">
+      <div class="card p-8 w-full max-w-md text-center">
+        <h1 class="text-3xl font-serif mb-2" style="color: var(--rose);">The Cozy Cabin Book Club</h1>
+        <p class="mb-6" style="color: var(--tulip);">Friends Only</p>
+        <input id="email" type="email" placeholder="Email" class="w-full p-3 mb-3 border rounded-lg" style="border-color: var(--blush);">
+        <input id="password" type="password" placeholder="Password" class="w-full p-3 mb-4 border rounded-lg" style="border-color: var(--blush);">
+        <button id="auth-button" class="w-full py-3 rounded-lg font-medium btn-primary">Sign In</button>
+        <p class="text-sm mt-4">
+          <span id="auth-toggle-text">Don't have an account?</span>
+          <button id="auth-toggle-btn" class="font-medium underline ml-1" style="color: var(--rose);">Create account</button>
+        </p>
+        <div id="auth-error" class="text-red-600 text-sm mt-3 hidden"></div>
+        <div id="auth-success" class="text-green-600 text-sm mt-3 hidden"></div>
+      </div>
+    </div>
+
+    <div id="main-app" class="hidden">
+      <header class="header-bg rounded-2xl px-6 py-5 mb-8 flex justify-between items-center text-white shadow-lg">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="showTab('overview')" title="Go to Overview">
+          <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <h1 class="text-3xl md:text-4xl font-serif font-bold text-white drop-shadow-md">The Cozy Cabin Book Club</h1>
+        </div>
+        <button id="signout-btn" class="text-sm text-white/90 hover:text-white font-medium">Sign out</button>
+      </header>
+
+      <nav class="flex gap-2 mb-6 overflow-x-auto pb-2">
+        <button onclick="showTab('overview')" id="tab-overview" class="tab-active px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Overview</button>
+        <button onclick="showTab('books')" id="tab-books" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Books</button>
+        <button onclick="showTab('members')" id="tab-members" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Members</button>
+        <button onclick="showTab('meetings')" id="tab-meetings" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Meetings</button>
+        <button onclick="showTab('travel')" id="tab-travel" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Travel</button>
+        <button onclick="showTab('notes')" id="tab-notes" class="tab-inactive px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap">Discussion</button>
+      </nav>
+
+      <section id="overview" class="tab-content">
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="card p-6"><h2 class="text-xl font-serif mb-3" style="color: var(--rose);">Current Book</h2><div id="current-book" class="text-stone-500">No current book set yet</div></div>
+          <div class="card p-6"><h2 class="text-xl font-serif mb-3" style="color: var(--rose);">Next Meeting</h2><div id="next-meeting" class="text-stone-500">No upcoming meetings</div></div>
+        </div>
+        <div class="card p-6 mt-6"><h2 class="text-xl font-serif mb-3" style="color: var(--rose);">Recent Activity</h2><div class="text-stone-500">Activity will appear here once you start adding books and notes</div></div>
+      </section>
+
+      <section id="books" class="tab-content hidden">
+        <div class="flex justify-between items-center mb-4"><h2 class="text-2xl font-serif" style="color: var(--rose);">Reading List</h2><button onclick="alert('Add Book form coming next')" class="btn-primary px-4 py-2 rounded-lg text-sm">+ Add Book</button></div>
+        
+        <div class="bookshelf-hero mb-6">
+          <div class="flex gap-1 justify-center flex-wrap">
+            <div class="h-16 w-3 rounded-sm" style="background:#8B263E;"></div>
+            <div class="h-14 w-4 rounded-sm" style="background:#D17484;"></div>
+            <div class="h-16 w-3 rounded-sm" style="background:#786825;"></div>
+            <div class="h-12 w-5 rounded-sm" style="background:#E0AEBA;"></div>
+            <div class="h-16 w-3 rounded-sm" style="background:#292800;"></div>
+            <div class="h-15 w-4 rounded-sm" style="background:#8B263E;"></div>
+            <div class="h-13 w-3 rounded-sm" style="background:#D17484;"></div>
+            <div class="h-16 w-4 rounded-sm" style="background:#786825;"></div>
+            <div class="h-14 w-3 rounded-sm" style="background:#E0AEBA;"></div>
+            <div class="h-16 w-5 rounded-sm" style="background:#8B263E;"></div>
+          </div>
+          <p class="text-center text-sm mt-3 opacity-90">Our shared shelf — add the books you’re reading together</p>
+        </div>
+
+        <div id="books-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"><p class="text-stone-500 col-span-full">No books yet. Add the first one!</p></div>
+      </section>
+
+      <section id="members" class="tab-content hidden"><h2 class="text-2xl font-serif mb-4" style="color: var(--rose);">Members</h2><div id="members-list" class="grid sm:grid-cols-2 md:grid-cols-3 gap-4"><p class="text-stone-500">Member list coming soon</p></div></section>
+
+      <section id="meetings" class="tab-content hidden">
+        <div class="flex flex-col lg:flex-row gap-6">
+          <div class="lg:w-72 flex-shrink-0">
+            <div class="card p-5 mb-4">
+              <div class="flex items-center justify-between mb-3">
+                <h3 id="sidebar-month" class="font-serif text-lg" style="color: var(--rose);">Month</h3>
+                <div class="flex gap-1">
+                  <button onclick="changeMonth(-1)" class="p-1 rounded hover:bg-pink-50">←</button>
+                  <button onclick="changeMonth(1)" class="p-1 rounded hover:bg-pink-50">→</button>
+                </div>
+              </div>
+              <div id="mini-cal" class="grid grid-cols-7 text-center text-xs gap-1 mb-4"></div>
+              <button onclick="openEventModal(new Date())" class="w-full btn-primary py-2 rounded-lg text-sm font-medium">+ New event</button>
+            </div>
+            <div class="card p-5">
+              <h3 class="font-serif text-sm mb-3 uppercase tracking-wide" style="color: var(--olive);">Upcoming</h3>
+              <div id="upcoming-list" class="space-y-2 text-sm"></div>
+            </div>
+          </div>
+
+          <div class="flex-1">
+            <div class="flex items-center justify-between mb-4">
+              <h2 id="cal-month-label" class="text-2xl font-serif" style="color: var(--rose);">Meetings</h2>
+              <div class="flex gap-2">
+                <button onclick="changeMonth(-1)" class="px-3 py-1 bg-white rounded-lg shadow text-sm" style="color: var(--rose);">←</button>
+                <button onclick="changeMonth(1)" class="px-3 py-1 bg-white rounded-lg shadow text-sm" style="color: var(--rose);">→</button>
+              </div>
+            </div>
+            <div class="card overflow-hidden">
+              <div id="cal-weekdays" class="grid grid-cols-7 text-center text-xs font-medium py-2 cal-header">
+                <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+              </div>
+              <div id="calendar-grid" class="grid grid-cols-7"></div>
+            </div>
+            <p class="text-xs text-stone-500 mt-3 text-center">Times shown in your local timezone. Click a day to add an event. Holidays are marked.</p>
+          </div>
+        </div>
+
+        <div id="event-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+          <div class="modal-card p-6 w-full max-w-md mx-4">
+            <h3 class="text-xl font-serif mb-4" id="modal-title" style="color: var(--rose);">Add Meeting</h3>
+            <input id="event-title" type="text" placeholder="Meeting title" class="w-full p-2 mb-3 border rounded-lg bg-white" style="border-color: var(--blush);">
+            <input id="event-date" type="date" class="w-full p-2 mb-3 border rounded-lg bg-white" style="border-color: var(--blush);">
+            <input id="event-time" type="time" class="w-full p-2 mb-3 border rounded-lg bg-white" style="border-color: var(--blush);">
+            <input id="event-location" type="text" placeholder="Location or Zoom/Teams link" class="w-full p-2 mb-3 border rounded-lg bg-white" style="border-color: var(--blush);">
+            <textarea id="event-notes" placeholder="Notes" class="w-full p-2 mb-4 border rounded-lg bg-white" rows="2" style="border-color: var(--blush);"></textarea>
+            <div class="flex gap-2">
+              <button onclick="saveEvent()" class="flex-1 btn-primary py-2 rounded-lg">Save</button>
+              <button onclick="closeEventModal()" class="flex-1 py-2 rounded-lg" style="background: var(--blush); color: var(--deep);">Cancel</button>
+            </div>
+            <button id="delete-event-btn" onclick="deleteEvent()" class="w-full mt-2 text-sm hidden" style="color: var(--rose);">Delete</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="travel" class="tab-content hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-2xl font-serif" style="color: var(--rose);">Travel</h2>
+          <button onclick="alert('Add trip form coming next')" class="btn-primary px-4 py-2 rounded-lg text-sm">+ Add Trip</button>
+        </div>
+        <div class="card p-6">
+          <p class="text-stone-500">Trip itineraries, photos, and plans will live here.</p>
+        </div>
+      </section>
+
+      <section id="notes" class="tab-content hidden">
+        <div class="flex justify-between items-center mb-4"><h2 class="text-2xl font-serif" style="color: var(--rose);">Discussion</h2><button onclick="alert('Add Note form coming next')" class="btn-primary px-4 py-2 rounded-lg text-sm">+ New Note</button></div>
+        <div id="notes-list" class="space-y-4"><p class="text-stone-500">No discussion notes yet.</p></div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    let isSignUpMode = false;
+    let supabase = null;
+    let events = [];
+    let currentDate = new Date();
+    let editingEventId = null;
+
+    const SUPABASE_URL = 'https://wnanojmenjjsalpludmg.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_npnCSEXK6vwSN4z_y2jxLQ_7dct81Nk';
+
+    const monthThemes = [
+      { name: 'January', accent: '#5B7C99', label: 'New Year' },
+      { name: 'February', accent: '#D17484', label: 'Valentine' },
+      { name: 'March', accent: '#2E7D32', label: 'St. Patrick' },
+      { name: 'April', accent: '#E0AEBA', label: 'Spring' },
+      { name: 'May', accent: '#786825', label: 'May Flowers' },
+      { name: 'June', accent: '#8B263E', label: 'Summer' },
+      { name: 'July', accent: '#C0392B', label: 'Independence' },
+      { name: 'August', accent: '#292800', label: 'Late Summer' },
+      { name: 'September', accent: '#786825', label: 'Autumn' },
+      { name: 'October', accent: '#E67E22', label: 'Halloween' },
+      { name: 'November', accent: '#8B4513', label: 'Thanksgiving' },
+      { name: 'December', accent: '#1B5E20', label: 'Christmas' }
+    ];
+
+    const holidays = {
+      '1-1': "New Year's Day",
+      '2-14': "Valentine's Day",
+      '3-17': "St. Patrick's Day",
+      '7-4': 'Independence Day',
+      '10-31': 'Halloween',
+      '12-25': 'Christmas',
+      '12-31': "New Year's Eve"
+    };
+
+    function getHoliday(year, month, day) {
+      const key = (month + 1) + '-' + day;
+      return holidays[key] || null;
+    }
+
+    function applyMonthTheme(monthIndex) {
+      const theme = monthThemes[monthIndex];
+      document.documentElement.style.setProperty('--month-accent', theme.accent);
+      const header = document.getElementById('cal-weekdays');
+      if (header) header.style.background = theme.accent;
+    }
+
+    function showError(msg) { const el = document.getElementById('auth-error'); if (el) { el.textContent = msg; el.classList.remove('hidden'); } }
+    function showSuccess(msg) { const el = document.getElementById('auth-success'); if (el) { el.textContent = msg; el.classList.remove('hidden'); } }
+
+    function toggleAuthMode() {
+      isSignUpMode = !isSignUpMode;
+      const btn = document.getElementById('auth-button');
+      const toggleText = document.getElementById('auth-toggle-text');
+      const toggleBtn = document.getElementById('auth-toggle-btn');
+      if (isSignUpMode) { btn.textContent = 'Create Account'; toggleText.textContent = 'Already have an account?'; toggleBtn.textContent = 'Sign in'; }
+      else { btn.textContent = 'Sign In'; toggleText.textContent = "Don't have an account?"; toggleBtn.textContent = 'Create account'; }
+    }
+
+    async function initSupabase() {
+      if (supabase) return supabase;
+      const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+      supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      return supabase;
+    }
+
+    function showMainApp() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      loadEvents();
+    }
+
+    function showTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tab).classList.remove('hidden');
+      document.querySelectorAll('nav button').forEach(btn => { btn.classList.remove('tab-active'); btn.classList.add('tab-inactive'); });
+      document.getElementById('tab-' + tab).classList.add('tab-active');
+      document.getElementById('tab-' + tab).classList.remove('tab-inactive');
+      if (tab === 'meetings') renderCalendar();
+    }
+
+    async function loadEvents() {
+      try {
+        await initSupabase();
+        const { data, error } = await supabase.from('meetings').select('*').order('start_time');
+        if (!error && data) events = data;
+        else events = [];
+        renderCalendar();
+      } catch (e) { console.error(e); }
+    }
+
+    function changeMonth(delta) {
+      currentDate.setMonth(currentDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      applyMonthTheme(month);
+
+      const label = document.getElementById('cal-month-label');
+      const sidebarLabel = document.getElementById('sidebar-month');
+      const theme = monthThemes[month];
+      const monthName = currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      if (label) label.textContent = monthName;
+      if (sidebarLabel) sidebarLabel.textContent = monthName + ' · ' + theme.label;
+
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const startPad = firstDay.getDay();
+      const daysInMonth = lastDay.getDate();
+
+      const grid = document.getElementById('calendar-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      const prevLast = new Date(year, month, 0).getDate();
+      for (let i = startPad - 1; i >= 0; i--) {
+        const d = document.createElement('div');
+        d.className = 'cal-day other-month';
+        d.textContent = prevLast - i;
+        grid.appendChild(d);
+      }
+
+      const today = new Date();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = document.createElement('div');
+        d.className = 'cal-day';
+        const thisDate = new Date(year, month, day);
+        if (thisDate.toDateString() === today.toDateString()) d.classList.add('today');
+
+        const num = document.createElement('div');
+        num.className = 'font-medium text-sm mb-1';
+        num.textContent = day;
+        d.appendChild(num);
+
+        const holiday = getHoliday(year, month, day);
+        if (holiday) {
+          const h = document.createElement('div');
+          h.className = 'holiday-label';
+          h.textContent = holiday;
+          d.appendChild(h);
+        }
+
+        const dayEvents = events.filter(ev => {
+          const evDate = new Date(ev.start_time);
+          return evDate.getFullYear() === year && evDate.getMonth() === month && evDate.getDate() === day;
+        });
+        dayEvents.forEach(ev => {
+          const chip = document.createElement('div');
+          chip.className = 'event-chip';
+          const localTime = new Date(ev.start_time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+          chip.textContent = localTime + ' ' + (ev.title || 'Meeting');
+          d.appendChild(chip);
+        });
+
+        d.onclick = () => openEventModal(thisDate);
+        grid.appendChild(d);
+      }
+
+      const totalCells = startPad + daysInMonth;
+      const remaining = (7 - (totalCells % 7)) % 7;
+      for (let i = 1; i <= remaining; i++) {
+        const d = document.createElement('div');
+        d.className = 'cal-day other-month';
+        d.textContent = i;
+        grid.appendChild(d);
+      }
+
+      renderUpcoming();
+    }
+
+    function renderUpcoming() {
+      const list = document.getElementById('upcoming-list');
+      if (!list) return;
+      const now = new Date();
+      const upcoming = events.filter(ev => new Date(ev.start_time) >= now).slice(0, 5);
+      if (upcoming.length === 0) {
+        list.innerHTML = '<p class="text-stone-400 text-xs">No upcoming events</p>';
+        return;
+      }
+      list.innerHTML = upcoming.map(ev => {
+        const d = new Date(ev.start_time);
+        const dateStr = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        return `<div class="flex items-start gap-2"><div class="w-2 h-2 rounded-full mt-1.5" style="background: var(--month-accent);"></div><div><div class="font-medium">${ev.title || 'Meeting'}</div><div class="text-xs text-stone-500">${dateStr} · ${timeStr}</div></div></div>`;
+      }).join('');
+    }
+
+    function openEventModal(date) {
+      editingEventId = null;
+      document.getElementById('modal-title').textContent = 'Add Meeting';
+      document.getElementById('event-title').value = '';
+      document.getElementById('event-date').value = date.toISOString().split('T')[0];
+      document.getElementById('event-time').value = '19:00';
+      document.getElementById('event-location').value = '';
+      document.getElementById('event-notes').value = '';
+      document.getElementById('delete-event-btn').classList.add('hidden');
+      document.getElementById('event-modal').classList.remove('hidden');
+    }
+
+    function closeEventModal() {
+      document.getElementById('event-modal').classList.add('hidden');
+    }
+
+    async function saveEvent() {
+      const title = document.getElementById('event-title').value.trim();
+      const dateStr = document.getElementById('event-date').value;
+      const timeStr = document.getElementById('event-time').value;
+      const location = document.getElementById('event-location').value.trim();
+      const notes = document.getElementById('event-notes').value.trim();
+      if (!title || !dateStr || !timeStr) { alert('Title, date, and time are required'); return; }
+
+      const start = new Date(dateStr + 'T' + timeStr);
+      const payload = { title, start_time: start.toISOString(), location, notes };
+
+      try {
+        await initSupabase();
+        if (editingEventId) {
+          await supabase.from('meetings').update(payload).eq('id', editingEventId);
+        } else {
+          await supabase.from('meetings').insert(payload);
+        }
+        closeEventModal();
+        await loadEvents();
+      } catch (e) {
+        alert('Could not save. Make sure the meetings table exists in Supabase.');
+      }
+    }
+
+    async function deleteEvent() {
+      if (!editingEventId) return;
+      try {
+        await initSupabase();
+        await supabase.from('meetings').delete().eq('id', editingEventId);
+        closeEventModal();
+        await loadEvents();
+      } catch (e) { alert('Could not delete'); }
+    }
+
+    async function handleAuth() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      if (!email || !password) { showError('Enter email and password'); return; }
+      try {
+        await initSupabase();
+        if (isSignUpMode) {
+          const { data, error } = await supabase.auth.signUp({ email, password });
+          if (error) { showError(error.message); return; }
+          if (!data.session) { showSuccess('Account created. Check your email to confirm, then sign in.'); toggleAuthMode(); }
+          else showMainApp();
+        } else {
+          const { error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) showError(error.message); else showMainApp();
+        }
+      } catch (e) { showError(e.message); }
+    }
+
+    async function checkSession() {
+      try {
+        await initSupabase();
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) showMainApp();
+      } catch (e) {}
+    }
+
+    document.getElementById('auth-toggle-btn').onclick = toggleAuthMode;
+    document.getElementById('auth-button').onclick = handleAuth;
+    document.getElementById('signout-btn').onclick = async () => { if (supabase) await supabase.auth.signOut(); location.reload(); };
+
+    window.showTab = showTab;
+    window.changeMonth = changeMonth;
+    window.openEventModal = openEventModal;
+    window.closeEventModal = closeEventModal;
+    window.saveEvent = saveEvent;
+    window.deleteEvent = deleteEvent;
+
+    checkSession();
+  </script>
+</body>
+</html>
